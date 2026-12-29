@@ -6,7 +6,7 @@
 
 ### All your servers in a single window: dashboard, terminal, SFTP, and snippets.
 
-<img src="assets/vortyx_dashboard.jpeg" alt="Vortyx SSH Dashboard" width="900">
+<img src="assets/vortyx_dashboard.webp" alt="Vortyx SSH Dashboard" width="900">
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/Miguel-Ubilla/VortyxSSH?label=latest)](https://github.com/Miguel-Ubilla/VortyxSSH/releases/latest)
