@@ -602,18 +602,27 @@ mod tests {
     #[test]
     fn case_legacy_file_is_still_read() {
         let home = tempfile::tempdir().unwrap();
-        std::env::set_var("USERPROFILE", user_home.path());
+        // SAFETY: isolated test verifying Windows legacy known_hosts resolution.
+        unsafe {
+            std::env::set_var("USERPROFILE", home.path());
+        }
         let key = ed25519();
         let legacy = old_windows_file().expect("legacy path");
         assert_eq!(legacy, home.path().join("ssh").join("known_hosts"));
         std::fs::create_dir_all(legacy.parent().unwrap()).unwrap();
         write(&legacy, &[line("vm", &key)]);
-        assert_eq!(path(), Some(home.path().join(".ssh").join("known_hosts")));
-        assert!(matches!(check("vm", 22, &key), Verdict::Known));
+        assert_eq!(
+            primary_file(),
+            Some(home.path().join(".ssh").join("known_hosts"))
+        );
+        assert!(matches!(
+            verify_host_key("vm", 22, &key),
+            TrustVerdict::Known
+        ));
         // A rejection coming from it states that it is the old file.
         assert!(matches!(
-            check("vm", 22, &ed25519()),
-            Verdict::Changed { legacy: true, .. }
+            verify_host_key("vm", 22, &ed25519()),
+            TrustVerdict::Changed { legacy: true, .. }
         ));
     }
 }

@@ -1,134 +1,135 @@
 # Changelog
 
-Todos los cambios relevantes de Vortyx SSH se documentan en este archivo.
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
-[versionado semántico](https://semver.org/lang/es/).
+**English** | [Español](CHANGELOG.es.md)
+
+All notable changes to Vortyx SSH are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
+[Semantic Versioning](https://semver.org/).
 
 ## 0.4.3 — 2026-12-29
 
-### Añadido
+### Added
 
-- Botón «Actualizar y reiniciar» directamente en Configuración → Actualizaciones cuando se detecta una nueva versión disponible.
+- «Update & restart» button directly in Settings → Updates when a new version is detected.
 
-### Corregido
+### Fixed
 
-- Subida de carpetas por SFTP (`push_file`): ahora espera el vaciado y cierre (`shutdown`) del archivo remoto antes de dar por completada la transferencia.
-- Compilación en Windows (`trust.rs` e `identities.rs`).
+- SFTP folder uploads (`push_file`): now waits for the remote file to flush and close (`shutdown`) before reporting the transfer as complete.
+- Windows build (`trust.rs` and `identities.rs`).
 
 ## 0.4.2 — 2026-12-29
 
-### Añadido
+### Added
 
-- Icono propio para cada host: en el formulario de crear y editar se puede elegir una imagen PNG o
-  JPG, que sustituye a las iniciales en la tarjeta. La imagen se reduce conservando su proporción (lado mayor de
-  128 px, sin recortar) y se guarda como PNG en `hosts.toml` (campo `icon`).
+- Custom icon per host: in the create and edit form you can pick a PNG or JPG image, replacing the
+  initials on the card. The image is downscaled preserving aspect ratio (max side 128 px, no
+  cropping) and stored as PNG in `hosts.toml` (`icon` field).
 
-### Corregido
+### Fixed
 
-- El menú «⋯» de las tarjetas del panel se cortaba en las tarjetas de la derecha y, tras hacer
-  scroll, aparecía en otro sitio o no aparecía. Ahora se abre pegado a su propio botón, alineado a su
-  borde derecho, y hacia arriba si el botón está cerca del borde inferior.
+- The «⋯» card menu on the dashboard was clipped on rightmost cards and, after scrolling, opened in
+  the wrong position or failed to appear. It now opens anchored to its own button, right-aligned, and
+  upwards when close to the bottom edge.
 
 ## 0.4.1 — 2026-12-29
 
-### Cambiado
+### Changed
 
-- Nuevo texto en el diálogo «Apoyar a Vortyx SSH»: «La herramienta SSH OpenSource definitiva.»,
-  «Segura, moderna, sin planes de pago, sin anuncios. 100% Open Source» y «Si sientes ganas de ayudar».
+- Updated copy in the «Support Vortyx SSH» dialog: «The ultimate OpenSource SSH tool.»,
+  «Secure, modern, no paid plans, no ads. 100% Open Source», and «If you feel like helping».
 
-### Corregido
+### Fixed
 
-- El diálogo de ejecutar un snippet mostraba muy pocos hosts, sobre todo si el snippet tenía
-  parámetros. Ahora es más ancho y alto, los parámetros quedan fijos arriba y la lista de hosts ocupa
-  el resto con su propio desplazamiento.
+- The snippet runner dialog showed very few hosts, especially when the snippet declared parameters.
+  It is now wider and taller, with parameters pinned at the top and the host list taking the
+  remaining space with its own scroll.
 
 ## 0.4.0 — 2026-12-29
 
-Copias de seguridad de toda la configuración.
+Full configuration backups.
 
-### Añadido
+### Added
 
-- **Exportar e importar la configuración** desde Ajustes → Copia de seguridad: hosts, snippets,
-  llaves SSH, preferencias de actualización y de interfaz en un único archivo JSON. Al exportar se
-  puede **proteger con contraseña** (mínimo 8 caracteres): el contenido se cifra con AES-256-GCM y la
-  clave se deriva con Argon2id; solo entonces el archivo incluye contraseñas y llaves privadas. Sin
-  contraseña el archivo queda legible y no las incluye.
-- El archivo guarda la **versión de la app** que lo creó. Al importar se avisa si viene de una
-  versión más antigua (lo añadido después conserva su valor actual) o de una más nueva (se recomienda
-  actualizar antes; un formato ilegible para esta versión se rechaza). La versión se ve aun antes de
-  escribir la contraseña.
-- Importar **fusiona por nombre**: reemplaza los hosts y snippets homónimos y conserva el resto.
+- **Export and import configuration** from Settings → Backup: hosts, snippets, SSH keys, update
+  preferences, and UI preferences in a single JSON file. When exporting, you can **protect it with a
+  password** (minimum 8 characters): contents are encrypted with AES-256-GCM and the key is derived
+  with Argon2id; only then does the file include passwords and private keys. Without a password the
+  file stays plain text and excludes secrets.
+- The file stores the **app version** that created it. On import, it warns if it comes from an older
+  version (newly added settings keep their current values) or a newer one (updating first is
+  recommended; an unreadable format for this version is rejected). The version is shown even before
+  entering the password.
+- Importing **merges by name**: replaces matching hosts and snippets while preserving the rest.
 
 ## 0.3.1 — 2026-12-29
 
-### Cambiado
+### Changed
 
-- El menú contextual de la terminal vuelve a incluir **Copiar** y **Pegar**, que la 0.3.0 había
-  reemplazado. Los snippets pasan a un ítem «Snippets ›» que abre un submenú con los globales y los
-  asignados a ese host. Con el teclado, la flecha derecha abre el submenú y la izquierda vuelve al
-  menú principal.
+- The terminal context menu brings back **Copy** and **Paste**, which 0.3.0 had replaced. Snippets
+  move into a «Snippets ›» item that opens a submenu with global snippets and those assigned to
+  that host. Using the keyboard, Right arrow opens the submenu and Left arrow returns to the main
+  menu.
 
 ## 0.3.0 — 2026-12-29
 
-Snippets al alcance de la terminal.
+Snippets right inside the terminal.
 
-### Añadido
+### Added
 
-- **Insertar un snippet desde la terminal**: con clic derecho sobre una terminal conectada aparece
-  un menú de snippets con los globales y los asignados a ese host. Al elegir uno, el comando se
-  escribe en el prompt sin ejecutarse; basta con pulsar Intro. Si declara parámetros `{{nombre}}`,
-  un diálogo los pide antes de insertar. Cuando un programa (vim, tmux) captura el ratón, el menú
-  se abre con Mayús + clic derecho.
+- **Insert a snippet from the terminal**: right-clicking on a connected terminal opens a snippet menu
+  with global snippets and those assigned to that host. Selecting one types the command at the prompt
+  without executing it; just press Enter. If it declares `{{name}}` parameters, a dialog prompts for
+  them before inserting. When a program (vim, tmux) captures the mouse, open the menu with
+  Shift + right-click.
 
 ## 0.2.0 — 2026-12-29
 
-Mejoras de uso en el explorador de archivos SFTP.
+Usability improvements in the SFTP file browser.
 
-### Añadido
+### Added
 
-- **Menú contextual** al hacer clic derecho en una fila: en el panel remoto ofrece Descargar,
-  Renombrar y Eliminar (con varias filas marcadas, Eliminar actúa sobre todas); en el panel local,
-  Subir. Reemplaza el menú del navegador y se maneja también con el teclado.
-- **Navegación en la cabecera de cada panel**: Atrás, Adelante y Subir un nivel, con un historial
-  independiente para el panel local y el remoto.
+- **Context menu** on right-clicking a row: in the remote pane it offers Download, Rename, and Delete
+  (with multiple rows selected, Delete acts on all of them); in the local pane, Upload. Replaces the
+  browser menu and also supports keyboard navigation.
+- **Navigation in each pane header**: Back, Forward, and Up one level, with independent history for
+  the local and remote panes.
 
-### Cambiado
+### Changed
 
-- Abrir una carpeta o previsualizar un archivo ahora requiere doble clic (o Intro). Un solo clic
-  solo resalta la fila.
+- Opening a folder or previewing a file now requires double-click (or Enter). A single click only
+  highlights the row.
 
 ## 0.1.0 — 2026-12-29
 
-Primera versión de Vortyx SSH como aplicación exclusivamente de escritorio.
+First release of Vortyx SSH as a desktop-only application.
 
-### Añadido
+### Added
 
-- **Panel de hosts** en tarjetas con estado en vivo, filtros (todos / en línea / alerta / sin conexión),
-  vista de rejilla o lista, agrupación por etiqueta y orden manual por arrastre.
-- **Terminal integrada** con pestañas de sesión, temas de color y resaltado de IP, URL y registros.
-- **Gestor de archivos SFTP** de doble panel con transferencias, reemplazos y arrastrar y soltar.
-- **Llaves SSH**: almacén de llaves privadas reutilizables y asistente que instala la llave en el
-  servidor y, opcionalmente, desactiva el acceso por contraseña con reversión automática.
-- **Snippets** con parámetros `{{nombre}}`, ejecutables en varios hosts a la vez.
-- **Túneles** de reenvío local de puertos, con inicio automático opcional.
-- **Paleta de comandos** (`Ctrl+K` / `⌘K`) para saltar a hosts, sesiones y acciones.
-- **Modo streamer** (`Ctrl+Shift+S`) que enmascara direcciones reales con valores falsos verosímiles.
-- Importación de hosts desde `~/.ssh/config` sin modificar ese archivo.
-- Tema claro y oscuro, e interfaz en español e inglés.
-- Bandeja del sistema y barra de ventana propia (minimizar, maximizar y cerrar).
-- Actualizaciones firmadas distribuidas mediante GitHub Releases.
-- Instaladores para Linux (`.deb`, `.AppImage`, `.rpm`) y Windows (`-setup.exe`).
+- **Host dashboard** in cards with live status, filters (all / online / warning / offline), grid or
+  list view, tag grouping, and drag-and-drop manual ordering.
+- **Integrated terminal** with session tabs, color themes, and highlighting for IPs, URLs, and logs.
+- **Dual-pane SFTP file manager** with transfers, overwrites, and drag and drop.
+- **SSH keys**: reusable private key vault and wizard that installs the key on the server and
+  optionally disables password authentication with automatic rollback.
+- **Snippets** with `{{name}}` parameters, runnable across multiple hosts at once.
+- **Tunnels** for local port forwarding, with optional autostart.
+- **Command palette** (`Ctrl+K` / `⌘K`) to jump to hosts, sessions, and actions.
+- **Streamer mode** (`Ctrl+Shift+S`) that masks real addresses with plausible fake values.
+- Host import from `~/.ssh/config` without modifying that file.
+- Light and dark themes, and interface in English and Spanish.
+- System tray and custom window title bar (minimize, maximize, and close).
+- Signed updates distributed via GitHub Releases.
+- Installers for Linux (`.deb`, `.AppImage`, `.rpm`) and Windows (`-setup.exe`).
 
-### Cambiado
+### Changed
 
-- Interfaz rediseñada: barra superior segmentada, tarjetas en rejilla, esquinas cuadradas y tema
-  oscuro por defecto.
-- El proyecto se organiza en dos crates, `vortyx-engine` (lógica sin interfaz) y `vortyx-desktop`
-  (aplicación Tauri), con el frontend agrupado por funcionalidades.
-- Identificador de la aplicación `dev.vortyx.desktop` y directorio de datos `vortyx-desktop/`
-  (en Linux, `~/.config/vortyx-desktop/`).
-- Las contraseñas y frases de paso se conservan solo en memoria hasta cerrar la aplicación.
+- Redesigned UI: segmented top bar, grid cards, square corners, and dark theme by default.
+- The project is split into two crates, `vortyx-engine` (headless logic) and `vortyx-desktop`
+  (Tauri application), with the frontend organized by feature.
+- Application identifier `dev.vortyx.desktop` and data directory `vortyx-desktop/`
+  (on Linux, `~/.config/vortyx-desktop/`).
+- Passwords and passphrases are kept in memory only until the application exits.
 
-### Eliminado
+### Removed
 
-- La versión de terminal (TUI): el producto se distribuye únicamente como aplicación de escritorio.
+- The terminal UI (TUI) version: the product is now distributed exclusively as a desktop application.

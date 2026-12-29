@@ -1,6 +1,8 @@
 use super::*;
 use russh_sftp::protocol::FileAttributes;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(unix)]
+use std::path::PathBuf;
 use tokio::io::AsyncRead;
 
 #[test]
@@ -830,11 +832,11 @@ fn verifies_on_windows_a_server_name_never_leaves_the_destination() {
         "C:x", "D:", "a:b", r"..\x", r"\x", r"\\?\x", "CON", "aux.c", "a.",
     ] {
         assert!(
-            join_local(dst, name).is_none(),
+            local_child(dst, name).is_none(),
             "{name:?} should be refused"
         );
     }
-    assert_eq!(join_local(dst, "x.txt"), Some(dst.join("x.txt")));
+    assert_eq!(local_child(dst, "x.txt"), Some(dst.join("x.txt")));
     // The item on its own: the frontends append its listed name to the destination.
     let download =
         |name: &str| vet_download_name(&format!("/srv/{name}"), &format!(r"C:\dl\{name}"));
@@ -843,7 +845,7 @@ fn verifies_on_windows_a_server_name_never_leaves_the_destination() {
     }
     assert!(download("notes.txt").is_ok());
     // Built as the terminal app does, using the last component of the path.
-    assert!(check_download_name(r"/srv/a\b", r"C:\dl\b").is_err());
+    assert!(vet_download_name(r"/srv/a\b", r"C:\dl\b").is_err());
 }
 
 #[cfg(unix)]
@@ -884,5 +886,5 @@ fn verifies_unix_secs_handles_times_before_the_epoch() {
 #[test]
 fn case_system_drive_is_a_root() {
     let system = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
-    assert!(local_roots().contains(&format!("{}\\", system.to_uppercase())));
+    assert!(local_mounts().contains(&format!("{}\\", system.to_uppercase())));
 }

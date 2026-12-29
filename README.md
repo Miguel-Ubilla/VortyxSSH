@@ -2,77 +2,91 @@
 
 # Vortyx SSH
 
-### Todos tus servidores en una sola ventana: panel, terminal, SFTP y snippets.
+**English** | [Español](README.es.md)
 
-<img src="assets/screenshot.webp" alt="Panel de Vortyx SSH" width="900">
+### All your servers in a single window: dashboard, terminal, SFTP, and snippets.
 
-[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
-[![Última versión](https://img.shields.io/github/v/release/Miguel-Ubilla/VortyxSSH?label=última)](https://github.com/Miguel-Ubilla/VortyxSSH/releases/latest)
+<img src="assets/screenshot.webp" alt="Vortyx SSH Dashboard" width="900">
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/Miguel-Ubilla/VortyxSSH?label=latest)](https://github.com/Miguel-Ubilla/VortyxSSH/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/Miguel-Ubilla/VortyxSSH/ci.yml?branch=main)](https://github.com/Miguel-Ubilla/VortyxSSH/actions)
 
 </div>
 
 ---
 
-Vortyx SSH es una aplicación de escritorio (Tauri 2 + Svelte 5 + Rust) para administrar
-servidores por SSH.
+Vortyx SSH is a desktop application (Tauri 2 + Svelte 5 + Rust) for managing servers over SSH.
 
-## Qué hace
+## Features
 
-- **Panel de hosts** en tarjetas con estado en vivo, filtros (todos / en línea / alerta / sin conexión),
-  vista de rejilla o lista, agrupación por etiqueta y orden manual arrastrable.
-- **Terminal integrada** (xterm.js) con pestañas de sesión, temas de color y resaltado de IP/URL/logs.
-- **Gestor de archivos SFTP** de doble panel con transferencias, reemplazos y arrastrar y soltar.
-- **Llaves SSH**: guarda llaves privadas una vez y úsalas en cualquier host; asistente que instala la
-  llave en el servidor y, si lo pides, desactiva el acceso por contraseña con reversión automática.
-- **Snippets**: comandos guardados con parámetros `{{nombre}}`, ejecutables en varios hosts a la vez.
-- **Túneles** (reenvío local de puertos), con inicio automático opcional.
-- **Paleta de comandos** (`Ctrl+K` / `⌘K`) para saltar a hosts, sesiones y acciones.
-- **Modo streamer** (`Ctrl+Shift+S`): enmascara direcciones reales con valores falsos verosímiles.
-- Importa los hosts de `~/.ssh/config` sin modificarlo. Tema claro/oscuro, español e inglés.
-- Actualizaciones firmadas desde GitHub Releases.
+### Host Dashboard & Monitoring
+- **Card or list view** with live status, filters (*all / online / warning / offline*), tag grouping, and drag-and-drop manual ordering.
+- **Real-time metrics** (CPU, RAM, disk, load average, and uptime) with configurable refresh interval and per-host monitoring mode.
+- **Custom host icons**: assign a PNG or JPG image to each server (automatically resized preserving aspect ratio) or use initials.
+- **`~/.ssh/config` import**: detects your hosts (including `Include` directives and `ProxyJump` bastions) without modifying the original file.
 
-## Instalación
+### SSH Terminal & Snippets
+- **Integrated terminal (`xterm.js`)** with session tabs, multiple color palettes, and automatic syntax highlighting for IPs, URLs, and logs.
+- **Parameterized snippets**: save commands with `{{name}}` variables and run them across one or multiple hosts at once with live output.
 
-macOS y Linux:
+### SFTP File Manager
+- **Dual-pane browser (local ↔ remote)** to navigate directories, upload and download files or entire folders, overwrite files, cancel transfers, and drag and drop.
+
+### Security, Keys & Tunnels
+- **SSH key vault**: store your private keys once and reuse them across any host; supports SSH agent (`ForwardAgent` / `IdentitiesOnly`) and host key verification against `known_hosts`.
+- **Provisioning wizard**: installs your public key on the server and, if desired, disables password authentication with automatic verification and rollback.
+- **SSH tunnels**: local port forwarding per host, with optional autostart.
+
+### Backups & Workflow
+- **Full export & import**: back up hosts, snippets, keys, and preferences into a single file, with **optional password encryption** (or without secrets for sharing).
+- **Command palette (`Ctrl+K` / `⌘K`)** to quickly jump to hosts, sessions, and actions.
+- **Privacy / streamer mode (`Ctrl+Shift+S`)**: masks real addresses and sensitive data with plausible fake values.
+- **System tray & exit guard**: minimize or close to tray and confirm before quitting when sessions or tunnels are active.
+- **Language selector & theme**: built-in language switcher (**English** and **Spanish**) and light/dark themes from *Settings*.
+- **Built-in updater**: check and install new versions from *Settings → Updates* (signature or `SHA256SUMS` verified, with download, install, and restart).
+
+## Installation
+
+macOS and Linux:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Miguel-Ubilla/VortyxSSH/main/install.sh | sh
 ```
 
-O descarga el archivo de tu plataforma desde [**Releases**](https://github.com/Miguel-Ubilla/VortyxSSH/releases/latest):
+Or download the installer for your platform from [**Releases**](https://github.com/Miguel-Ubilla/VortyxSSH/releases/latest):
 
-| Plataforma     | Archivo                                            |
+| Platform       | File                                               |
 | -------------- | -------------------------------------------------- |
 | Linux x86_64   | `vortyx-desktop-x86_64.AppImage` / `.deb` / `.rpm` |
 | Windows x86_64 | `vortyx-desktop-x86_64-setup.exe`                  |
-| macOS          | `vortyx-desktop-<arquitectura>-apple-darwin.dmg`   |
+| macOS          | `vortyx-desktop-<arch>-apple-darwin.dmg`           |
 
-## Datos del usuario
+## User Data
 
-Todo vive en el directorio de configuración del sistema, en `vortyx-desktop/`
-(en Linux, `~/.config/vortyx-desktop/`): `hosts.toml`, `config.toml`, `snippets.toml`,
-`keys.toml` y `keys/`. Las contraseñas y frases de paso que escribes se conservan solo en memoria hasta cerrar la aplicación; nunca se escriben en disco.
+Everything lives in your system configuration directory under `vortyx-desktop/`
+(on Linux, `~/.config/vortyx-desktop/`): `hosts.toml`, `config.toml`, `snippets.toml`,
+`keys.toml`, and `keys/`. Passwords and passphrases you enter are kept in memory only until the application closes; they are never written to disk.
 
-## Desarrollo
+## Development
 
-Requisitos: Rust estable (≥ 1.90), Node ≥ 22.22 y, en Linux, `libwebkit2gtk-4.1-dev` y `libgtk-3-dev`.
+Requirements: stable Rust (≥ 1.90), Node ≥ 22.22, and on Linux `libwebkit2gtk-4.1-dev` and `libgtk-3-dev`.
 
 ```bash
 cd crates/vortyx-desktop/ui && npm ci
 cd .. && ./ui/node_modules/.bin/tauri dev
 ```
 
-Estructura:
+Structure:
 
-| Ruta                       | Contenido                                                       |
+| Path                       | Contents                                                        |
 | -------------------------- | --------------------------------------------------------------- |
-| `crates/vortyx-engine`     | Lógica sin interfaz: SSH, SFTP, configuración, llaves, releases |
-| `crates/vortyx-desktop`    | Aplicación Tauri: comandos IPC, bandeja, ventana                |
-| `crates/vortyx-desktop/ui` | Frontend SvelteKit (organizado por funcionalidades)             |
+| `crates/vortyx-engine`     | Headless core: SSH, SFTP, configuration, keys, releases         |
+| `crates/vortyx-desktop`    | Tauri application: IPC commands, tray, window                   |
+| `crates/vortyx-desktop/ui` | SvelteKit frontend (organized by feature)                       |
 
-Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para las comprobaciones previas a un commit.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for pre-commit checks.
 
-## Licencia
+## License
 
 [MIT](LICENSE)

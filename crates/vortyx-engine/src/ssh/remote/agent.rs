@@ -2,6 +2,7 @@
 
 #[cfg(unix)]
 use std::collections::HashSet;
+#[cfg(unix)]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 #[cfg(unix)]
