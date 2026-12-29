@@ -247,6 +247,11 @@
   dialog.sheet.wide {
     inline-size: min(36rem, calc(100vw - 2rem));
   }
+  /* For sheets that hold a long list: start nearer the top and use most of the window. */
+  dialog.sheet.tall {
+    margin-block-start: 5vh;
+    max-block-size: 90vh;
+  }
   dialog.sheet.palette {
     margin-block-start: 14vh;
     inline-size: min(36rem, calc(100vw - 2rem));
@@ -275,8 +280,12 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
   }
+  .menu-item:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
   @media (hover: hover) {
-    .menu-item:hover {
+    .menu-item:not(:disabled):hover {
       background: var(--selected);
     }
   }

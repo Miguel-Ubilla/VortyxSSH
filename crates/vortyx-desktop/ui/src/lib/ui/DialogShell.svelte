@@ -12,12 +12,14 @@
     onClose,
     backdropCloses = true,
     wide = false,
+    tall = false,
     children
   }: {
     label: string;
     onClose: () => void;
     backdropCloses?: boolean;
     wide?: boolean;
+    tall?: boolean;
     children: Snippet;
   } = $props();
 
@@ -45,7 +47,7 @@
 
 <dialog
   {@attach open}
-  class={['sheet', wide && 'wide']}
+  class={['sheet', wide && 'wide', tall && 'tall']}
   aria-label={label}
   oncancel={(e) => {
     e.preventDefault();

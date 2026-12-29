@@ -12,7 +12,9 @@ import type {
   ShellChunk,
   TrayCapabilityPayload,
   UpdatePrefsPayload,
-  ReleaseNoticePayload
+  ReleaseNoticePayload,
+  BackupPreviewPayload,
+  BackupReportPayload
 } from '#lib/backend/contract.ts';
 
 export async function getInventory(): Promise<HostPayload[]> {
@@ -278,6 +280,38 @@ export async function getUpdatePrefs(): Promise<UpdatePrefsPayload> {
 export async function setUpdatePrefs(config: UpdatePrefsPayload): Promise<void> {
   const res = await commands.writeUpdatePrefs(config);
   if (res.status === 'error') throw new Error(res.error.message);
+}
+
+/** Choose where to save, then write the whole configuration there. With a `password` the
+ *  file is sealed and carries passwords and private keys; without one it carries neither.
+ *  `ui` is the interface preferences as JSON text. Resolves to the saved path, or `null`
+ *  when the dialog was dismissed. */
+export async function exportBackup(password: string | null, ui: string | null): Promise<string | null> {
+  const res = await commands.backupExport(password, ui);
+  if (res.status === 'error') throw new Error(res.error.message);
+  return res.data;
+}
+
+/** Ask which backup file to import; `null` when the dialog was dismissed. */
+export async function chooseBackup(): Promise<string | null> {
+  const res = await commands.backupChoose();
+  if (res.status === 'error') throw new Error(res.error.message);
+  return res.data;
+}
+
+/** Read a backup file without importing it: its version, what it holds, and whether it
+ *  still needs a password. */
+export async function inspectBackup(path: string, password: string | null): Promise<BackupPreviewPayload> {
+  const res = await commands.backupInspect(path, password);
+  if (res.status === 'error') throw new Error(res.error.message);
+  return res.data;
+}
+
+/** Merge a backup into this machine's configuration. */
+export async function importBackup(path: string, password: string | null): Promise<BackupReportPayload> {
+  const res = await commands.backupImport(path, password);
+  if (res.status === 'error') throw new Error(res.error.message);
+  return res.data;
 }
 
 /** Unlock an identity file using `passphrase` and keep it cached for this process. */

@@ -16,6 +16,7 @@ mod runtime;
 mod signals;
 mod systray;
 
+use ipc::backup::{backup_choose, backup_export, backup_import, backup_inspect};
 use ipc::credentials::{submit_passphrase, submit_password};
 use ipc::files::{
     files_abort, files_connect, files_disconnect, files_list, files_make_dir, files_move,
@@ -139,7 +140,11 @@ fn ipc_builder() -> Builder<tauri::Wry> {
             probe_release,
             apply_release,
             read_update_prefs,
-            write_update_prefs
+            write_update_prefs,
+            backup_export,
+            backup_choose,
+            backup_inspect,
+            backup_import
         ])
         .events(collect_events![
             signals::InventoryLoaded,
@@ -277,6 +282,8 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         // Opens the GitHub/Telegram links of the support dialog in the default browser.
         .plugin(tauri_plugin_opener::init())
+        // Native open/save dialogs for backups; opened from the `backup_*` commands only.
+        .plugin(tauri_plugin_dialog::init())
         // Restores window size and position between launches; the flags keep it clear of
         // everything that would act on the window itself (PERSISTED_WINDOW_FIELDS).
         .plugin(

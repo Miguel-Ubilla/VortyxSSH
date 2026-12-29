@@ -31,8 +31,8 @@
     isCopyChord,
     remapLayout
   } from '#lib/features/console/input.ts';
-  import { onMacOS } from '#lib/shared/runtimeOs.ts';
-  import SnippetMenu from '#lib/features/console/SnippetMenu.svelte';
+  import { onMacOS, onWindows } from '#lib/shared/runtimeOs.ts';
+  import TerminalMenu from '#lib/features/console/TerminalMenu.svelte';
   import type { ShellChunk } from '#lib/backend/contract.ts';
 
   let { session, active }: { session: Tab; active: boolean } = $props();
@@ -85,10 +85,11 @@
     return get(tabs).some((s) => s.id === session.id && s.status === 'closed');
   }
 
-  // Where the snippet menu is open, or null: set by a right-click on the terminal.
-  let snippetAnchor = $state<{ x: number; y: number } | null>(null);
+  // Where the context menu is open, or null: set by a right-click on the terminal.
+  let menuAnchor = $state<{ x: number; y: number } | null>(null);
+  let selectionToCopy = $state(false);
 
-  function openSnippets(e: MouseEvent): void {
+  function openMenu(e: MouseEvent): void {
     if (!term || ended() || !inputUnclaimed()) return;
     // A program that captures the mouse (vim, tmux) owns the right button; Shift takes it
     // back, as in other terminals.
@@ -97,7 +98,32 @@
     // Opened from the keyboard (Menu key, Shift+F10) the event has no pointer position.
     const keyboard = e.clientX === 0 && e.clientY === 0;
     const box = container.getBoundingClientRect();
-    snippetAnchor = keyboard ? { x: box.left + 24, y: box.top + 24 } : { x: e.clientX, y: e.clientY };
+    selectionToCopy = !!term.hasSelection();
+    menuAnchor = keyboard ? { x: box.left + 24, y: box.top + 24 } : { x: e.clientX, y: e.clientY };
+  }
+
+  function copySelection(): void {
+    if (!term?.hasSelection()) return;
+    navigator.clipboard.writeText(term.getSelection()).catch((err) => {
+      faultBanner.set(`Copy failed: ${err instanceof Error ? err.message : String(err)}`);
+    });
+  }
+
+  /** Paste the clipboard at the prompt. WebKitGTK is asked to paste into the focused terminal,
+   *  as the layout fallback does; elsewhere the clipboard is read directly, since the backend's
+   *  paste command only exists on Linux. */
+  function pasteClipboard(): void {
+    term?.focus();
+    const fail = (err: unknown) =>
+      faultBanner.set(`Paste failed: ${err instanceof Error ? err.message : String(err)}`);
+    if (onMacOS || onWindows) {
+      navigator.clipboard
+        .readText()
+        .then((text) => term?.paste(text))
+        .catch(fail);
+    } else {
+      pasteToShell().catch(fail);
+    }
   }
 
   /** Writes a snippet at the prompt the way a paste would, honouring bracketed paste so that
@@ -314,7 +340,7 @@
 <div
   class="absolute inset-0 overflow-hidden bg-surface {active ? '' : 'hidden'}"
   style:background-color={paneBackground}
-  oncontextmenu={openSnippets}
+  oncontextmenu={openMenu}
   role="presentation"
 >
   <!-- The inset comes from this wrapper and not the xterm host: padding on the element
@@ -326,12 +352,15 @@
   </div>
 </div>
 
-<SnippetMenu
+<TerminalMenu
   hostName={session.hostName}
-  anchor={snippetAnchor}
+  anchor={menuAnchor}
+  canCopy={selectionToCopy}
+  onCopy={copySelection}
+  onPaste={pasteClipboard}
   onInsert={insertSnippet}
   onDone={() => {
-    snippetAnchor = null;
+    menuAnchor = null;
     term?.focus();
   }}
 />

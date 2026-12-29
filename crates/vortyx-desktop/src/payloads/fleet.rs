@@ -53,6 +53,9 @@ pub struct HostPayload {
     pub tags: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
+    /// Picture for the card, as a `data:image/png;base64,…` URI; initials when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     pub source: OriginPayload,
     pub has_key: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -114,6 +117,10 @@ pub struct HostDraftPayload {
     pub tags: Vec<String>,
     #[serde(default)]
     pub notes: Option<String>,
+    /// Unlike a secret, the icon is visible to the form, so what arrives is what is kept:
+    /// `None` removes it.
+    #[serde(default)]
+    pub icon: Option<String>,
     #[serde(default)]
     pub monitoring: Option<WatchModePayload>,
     #[serde(default)]
@@ -141,6 +148,7 @@ impl From<&HostEntry> for HostPayload {
             port: host.port,
             tags: host.tags.clone(),
             notes: host.notes.clone(),
+            icon: host.icon.clone(),
             source: (&host.source).into(),
             has_key: host.identity_file.is_some(),
             password_auth_disabled: host.password_auth_disabled,
@@ -173,6 +181,33 @@ impl From<ForwardRulePayload> for PortForward {
             remote_port: payload.remote_port,
         }
     }
+}
+
+const ICON_PREFIX: &str = "data:image/png;base64,";
+/// Upper bound for the stored URI. A 128×128 PNG comes well under this; anything bigger
+/// would swell `hosts.toml`, which is rewritten on every save.
+const ICON_MAX_LEN: usize = 120_000;
+
+/// Refuses an icon that is not a PNG data URI of a sensible size. The form always scales the
+/// picture and re-encodes it as PNG, so anything else did not come from it.
+pub fn validate_icon(icon: Option<&str>) -> Result<(), String> {
+    let Some(icon) = icon.filter(|i| !i.is_empty()) else {
+        return Ok(());
+    };
+    let body = icon
+        .strip_prefix(ICON_PREFIX)
+        .ok_or("the icon must be a PNG image")?;
+    if icon.len() > ICON_MAX_LEN {
+        return Err("the icon image is too large".to_string());
+    }
+    if body.is_empty()
+        || !body
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
+    {
+        return Err("the icon image is not valid".to_string());
+    }
+    Ok(())
 }
 
 /// Refuses a rule that `hosts.toml` would be unable to read back. Rules are kept in the `ssh -L`
@@ -228,6 +263,7 @@ impl From<HostDraftPayload> for HostEntry {
             proxy_jump: non_empty(payload.proxy_jump),
             tags: payload.tags,
             notes: non_empty(payload.notes),
+            icon: non_empty(payload.icon),
             source: EntryOrigin::Manual,
             original_ssh_host: None,
             monitoring,

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Short, discreet support dialog that the sidebar footer's support button opens.
-  // It states that Vortyx SSH is free and open source and that there is no plan to
-  // monetize it, then offers a GitHub star link. language — a calm light-weight
+  // It states that Vortyx SSH is secure, modern and 100% open source, with no paid plans
+  // or ads, then offers a GitHub star link. language — a calm light-weight
   // headline with one bold emphasis, flat hairline action rows, and a pill arrow
   // that leans on hover. Being an overlay and never the active entity, it leaves
   // the exactly-one-active invariant untouched.

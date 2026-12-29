@@ -21,6 +21,7 @@
   import { faultBanner } from '#lib/app/faults.ts';
   import { checkForRelease, getUpdatePrefs, setUpdatePrefs } from '#lib/backend/gateway.ts';
   import { readAppVersion } from '#lib/backend/appVersion.ts';
+  import BackupSection from '#lib/features/preferences/BackupSection.svelte';
 
   const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
   const intervalLabel = (secs: number): string => (secs < 60 ? `${secs}s` : `${secs / 60}m`);
@@ -354,6 +355,8 @@
         </div>
       </div>
     </Surface>
+
+    <BackupSection currentVersion={version} />
 
     <!-- About: the text can be selected, so the version can be pasted in a bug report -->
     {#if version}

@@ -76,6 +76,7 @@ fn complete_draft() -> HostDraftPayload {
         proxy_jump: Some("bastion".to_string()),
         tags: vec!["prod".to_string()],
         notes: Some("primary".to_string()),
+        icon: None,
         monitoring: None,
         monitor_port: None,
         local_forwards: vec![],
@@ -132,6 +133,7 @@ fn verifies_host_input_collapses_blank_optionals_to_none() {
         proxy_jump: Some(String::new()),
         tags: vec![],
         notes: Some(String::new()),
+        icon: Some(String::new()),
         monitoring: None,
         monitor_port: None,
         local_forwards: vec![],
@@ -142,7 +144,32 @@ fn verifies_host_input_collapses_blank_optionals_to_none() {
     assert!(host.password.is_none());
     assert!(host.proxy_jump.is_none());
     assert!(host.notes.is_none());
+    assert!(host.icon.is_none());
     assert!(!HostPayload::from(&host).has_key);
+}
+
+#[test]
+fn verifies_icon_validation_accepts_only_a_small_png_data_uri() {
+    assert!(validate_icon(None).is_ok());
+    assert!(validate_icon(Some("")).is_ok());
+    assert!(validate_icon(Some("data:image/png;base64,iVBORw0KGgo=")).is_ok());
+    assert!(validate_icon(Some("data:image/svg+xml;base64,PHN2Zz4=")).is_err());
+    assert!(validate_icon(Some("https://example.com/a.png")).is_err());
+    assert!(validate_icon(Some("data:image/png;base64,")).is_err());
+    assert!(validate_icon(Some("data:image/png;base64,\"onerror=x")).is_err());
+    let huge = format!("data:image/png;base64,{}", "A".repeat(200_000));
+    assert!(validate_icon(Some(&huge)).is_err());
+}
+
+#[test]
+fn verifies_icon_crosses_both_ways() {
+    let mut input = complete_draft();
+    input.icon = Some("data:image/png;base64,iVBORw0KGgo=".to_string());
+    let host = HostEntry::from(input);
+    assert_eq!(
+        HostPayload::from(&host).icon.as_deref(),
+        Some("data:image/png;base64,iVBORw0KGgo=")
+    );
 }
 
 #[test]

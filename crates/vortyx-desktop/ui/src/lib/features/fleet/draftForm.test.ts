@@ -172,6 +172,22 @@ describe('formToInput — agent forwarding', () => {
   });
 });
 
+describe('formToInput — card icon', () => {
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+
+  it('sends no icon unless one was chosen', () => {
+    const r = formToDraft(fields({ name: 'n', hostname: 'h' }));
+    expect(r.ok && r.input.icon).toBeUndefined();
+  });
+
+  it('sends the chosen icon, and seeds it back when editing', () => {
+    const r = formToDraft(fields({ name: 'n', hostname: 'h', icon: png }));
+    expect(r.ok && r.input.icon).toBe(png);
+    expect(hostToForm(host({ icon: png })).icon).toBe(png);
+    expect(hostToForm(host({})).icon).toBe('');
+  });
+});
+
 describe('formToInput — monitoring mode', () => {
   it('defaults to ssh and sends no probe port', () => {
     const result = formToDraft({ ...blankHostForm(), name: 'web', hostname: '10.0.0.1' });

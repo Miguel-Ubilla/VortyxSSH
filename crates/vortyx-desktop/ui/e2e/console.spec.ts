@@ -460,26 +460,111 @@ async function bootWithSnippets(page: Page): Promise<void> {
   await expect(page.locator('.xterm-rows')).toContainText('vtx-ready');
 }
 
-test('right-click on the terminal lists the snippets of this host, not the browser menu', async ({
+const terminalMenu = (page: Page) => page.getByRole('menu', { name: 'Terminal actions' });
+const snippetsMenu = (page: Page) => page.getByRole('menu', { name: 'Snippets' });
+
+/** Right-click on the terminal, then open the Snippets submenu. */
+async function openSnippets(page: Page): Promise<void> {
+  await page.locator('.xterm-screen').click({ button: 'right' });
+  await terminalMenu(page).getByRole('menuitem', { name: 'Snippets' }).click();
+  await expect(snippetsMenu(page)).toBeVisible();
+}
+
+test('right-click on the terminal keeps Copy and Paste and adds a Snippets item with a submenu', async ({
   page
 }) => {
   await bootWithSnippets(page);
   await page.locator('.xterm-screen').click({ button: 'right' });
 
-  const menu = page.getByRole('menu', { name: 'Snippets' });
+  const menu = terminalMenu(page);
   await expect(menu).toBeVisible();
+  await expect(menu.getByRole('menuitem')).toHaveText(['Copy', 'Paste', 'Snippets']);
+  // Nothing is selected, so there is nothing to copy; the first usable item has the focus.
+  await expect(menu.getByRole('menuitem', { name: 'Copy' })).toBeDisabled();
+  await expect(menu.getByRole('menuitem', { name: 'Paste' })).toBeFocused();
+  // The submenu stays closed until the Snippets item is used.
+  await expect(snippetsMenu(page)).toBeHidden();
+  await expect(menu.getByRole('menuitem', { name: 'Snippets' })).toHaveAttribute('aria-haspopup', 'menu');
+});
+
+test('the Snippets submenu lists the snippets of this host, not those of another', async ({ page }) => {
+  await bootWithSnippets(page);
+  await openSnippets(page);
+
   // Global ones and those scoped to web-1; the one scoped to db-1 is never offered.
-  await expect(menu.getByRole('menuitem')).toHaveText(['disk-usage', 'restart', 'web-only']);
-  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  await expect(snippetsMenu(page).getByRole('menuitem')).toHaveText(['disk-usage', 'restart', 'web-only']);
+  await expect(snippetsMenu(page).getByRole('menuitem').first()).toBeFocused();
+});
+
+test('Copy in the menu copies the selection, and is enabled only with one', async ({ page }) => {
+  await bootWithClipboard(page);
+  await selectPrompt(page);
+  await page.locator('.xterm-screen').click({ button: 'right' });
+
+  const copy = terminalMenu(page).getByRole('menuitem', { name: 'Copy' });
+  await expect(copy).toBeEnabled();
+  await copy.click();
+  await expect.poll(() => copied(page)).toEqual(['vtx-ready>']);
+  // Copying sends the shell nothing, and the terminal gets the keyboard back.
+  expect(await writes(page)).toEqual([]);
+  await page.keyboard.type('a');
+  await expect.poll(() => sentText(page)).toBe('a');
+});
+
+test.describe('Paste in the menu', () => {
+  test('reads the clipboard directly on Windows and macOS, and writes it to the shell', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.clipboard.readText = () => Promise.resolve('echo pasted');
+    });
+    await bootWithSnippets(page);
+    await page.locator('.xterm-screen').click({ button: 'right' });
+    await terminalMenu(page).getByRole('menuitem', { name: 'Paste' }).click();
+
+    await expect.poll(() => sentText(page)).toBe('echo pasted');
+    await expect(terminalMenu(page)).toBeHidden();
+  });
+
+  test.describe('on Linux', () => {
+    test.use({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko)' });
+
+    test('asks the backend to paste into the focused terminal', async ({ page }) => {
+      await bootWithSnippets(page);
+      await page.locator('.xterm-screen').click({ button: 'right' });
+      await terminalMenu(page).getByRole('menuitem', { name: 'Paste' }).click();
+
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as { __pasted?: number }).__pasted))
+        .toBe(1);
+      await expect(terminalMenu(page)).toBeHidden();
+    });
+  });
+});
+
+test('ArrowRight opens the submenu, ArrowLeft returns to the main menu', async ({ page }) => {
+  await bootWithSnippets(page);
+  await page.locator('.xterm-screen').click({ button: 'right' });
+  await page.keyboard.press('ArrowDown'); // Paste -> Snippets
+  await expect(terminalMenu(page).getByRole('menuitem', { name: 'Snippets' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(snippetsMenu(page)).toBeVisible();
+  await expect(snippetsMenu(page).getByRole('menuitem').first()).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
+  await expect(snippetsMenu(page).getByRole('menuitem', { name: 'restart' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(snippetsMenu(page)).toBeHidden();
+  await expect(terminalMenu(page)).toBeVisible();
+  await expect(terminalMenu(page).getByRole('menuitem', { name: 'Snippets' })).toBeFocused();
 });
 
 test('choosing a snippet writes it at the prompt without pressing Enter', async ({ page }) => {
   await bootWithSnippets(page);
-  await page.locator('.xterm-screen').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'disk-usage' }).click();
+  await openSnippets(page);
+  await snippetsMenu(page).getByRole('menuitem', { name: 'disk-usage' }).click();
 
   await expect.poll(() => sentText(page)).toBe('df -h');
-  // Nothing ran: no carriage return went out, so no canned result came back.
+  // The whole menu is gone, nothing ran: no carriage return went out, no canned result came back.
+  await expect(terminalMenu(page)).toBeHidden();
   expect(await sentText(page)).not.toContain('\r');
   await expect(page.locator('.xterm-rows')).not.toContainText('RESULT-OK');
   // The terminal has the keyboard again: the user can press Enter to run it.
@@ -489,8 +574,8 @@ test('choosing a snippet writes it at the prompt without pressing Enter', async 
 
 test('a snippet with parameters asks for them, then inserts the filled command', async ({ page }) => {
   await bootWithSnippets(page);
-  await page.locator('.xterm-screen').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'restart' }).click();
+  await openSnippets(page);
+  await snippetsMenu(page).getByRole('menuitem', { name: 'restart' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Parameters' });
   await expect(dialog).toBeVisible();
@@ -505,8 +590,8 @@ test('a snippet with parameters asks for them, then inserts the filled command',
 
 test('cancelling the parameter dialog inserts nothing and returns the keyboard', async ({ page }) => {
   await bootWithSnippets(page);
-  await page.locator('.xterm-screen').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'restart' }).click();
+  await openSnippets(page);
+  await snippetsMenu(page).getByRole('menuitem', { name: 'restart' }).click();
   await page.getByRole('dialog', { name: 'Parameters' }).getByRole('button', { name: 'Cancel' }).click();
 
   expect(await writes(page)).toEqual([]);
@@ -514,27 +599,25 @@ test('cancelling the parameter dialog inserts nothing and returns the keyboard',
   await expect.poll(() => sentText(page)).toBe('ls');
 });
 
-test('Escape closes the snippet menu, sends nothing and the terminal keeps the keyboard', async ({
-  page
-}) => {
+test('Escape closes the menu, sends nothing and the terminal keeps the keyboard', async ({ page }) => {
   await bootWithSnippets(page);
   await page.locator('.xterm-screen').click({ button: 'right' });
-  await expect(page.getByRole('menu', { name: 'Snippets' })).toBeVisible();
+  await expect(terminalMenu(page)).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('menu', { name: 'Snippets' })).toBeHidden();
+  await expect(terminalMenu(page)).toBeHidden();
 
   expect(await writes(page)).toEqual([]);
   await page.keyboard.type('x');
   await expect.poll(() => sentText(page)).toBe('x');
 });
 
-test('with no snippets the menu says so instead of staying empty', async ({ page }) => {
+test('with no snippets the submenu says so instead of staying empty', async ({ page }) => {
   await boot(page);
   await page.getByTitle('sh on web-1').click();
   await expect(page.locator('.xterm-rows')).toContainText('vtx-ready');
-  await page.locator('.xterm-screen').click({ button: 'right' });
+  await openSnippets(page);
 
-  await expect(page.getByRole('menu', { name: 'Snippets' })).toContainText('No snippets for this host yet.');
+  await expect(snippetsMenu(page)).toContainText('No snippets for this host yet.');
 });
 
 test('the snippet goes to the terminal of the tab in front, not another one', async ({ page }) => {
@@ -545,9 +628,9 @@ test('the snippet goes to the terminal of the tab in front, not another one', as
   await expect(page.locator('.xterm-rows:visible')).toContainText('vtx-ready');
 
   await page.locator('.xterm-screen:visible').click({ button: 'right' });
-  const menu = page.getByRole('menu', { name: 'Snippets' });
+  await terminalMenu(page).getByRole('menuitem', { name: 'Snippets' }).click();
   // db-1 has its own scoped snippet and not web-1's.
-  await expect(menu.getByRole('menuitem')).toHaveText(['disk-usage', 'restart', 'db-only']);
-  await menu.getByRole('menuitem', { name: 'db-only' }).click();
+  await expect(snippetsMenu(page).getByRole('menuitem')).toHaveText(['disk-usage', 'restart', 'db-only']);
+  await snippetsMenu(page).getByRole('menuitem', { name: 'db-only' }).click();
   await expect.poll(() => sentText(page)).toBe('psql -l');
 });

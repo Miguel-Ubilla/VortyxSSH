@@ -80,6 +80,7 @@ async function boot(page: Page, seed: Array<Record<string, unknown>> = HOSTS): P
                 port: h.port,
                 tags: (h.tags as string[]) ?? [],
                 notes: h.notes,
+                icon: h.icon,
                 source: 'manual',
                 hasKey: !!h.identityFile,
                 localForwards: h.localForwards,
@@ -152,6 +153,85 @@ test('edits a manual host in place', async ({ page }) => {
 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('deploy@web-1b.example.com:22')).toBeVisible();
+});
+
+// A 1x1 PNG, enough for the browser to decode and the form to scale up.
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64'
+);
+
+test('a picked image replaces the initials on the card, and can be removed', async ({ page }) => {
+  await boot(page);
+
+  await cardAction(page, 'web-1', 'Edit');
+  let editor = page.getByRole('dialog', { name: 'Edit host' });
+  await editor.getByLabel('Icon', { exact: true }).setInputFiles({
+    name: 'logo.png',
+    mimeType: 'image/png',
+    buffer: TINY_PNG
+  });
+  await expect(editor.getByTestId('icon-preview')).toBeVisible();
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  const card = page.locator('[data-card]', { hasText: 'web-1.example.com' });
+  await expect(card.locator('img[src^="data:image/png;base64,"]')).toBeVisible();
+
+  await cardAction(page, 'web-1', 'Edit');
+  editor = page.getByRole('dialog', { name: 'Edit host' });
+  await expect(editor.getByTestId('icon-preview')).toBeVisible();
+  await editor.getByRole('button', { name: 'Remove image' }).click();
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(card.locator('img')).toHaveCount(0);
+});
+
+test('a file that is not a PNG or JPG is refused', async ({ page }) => {
+  await boot(page);
+
+  await cardAction(page, 'web-1', 'Edit');
+  const editor = page.getByRole('dialog', { name: 'Edit host' });
+  await editor.getByLabel('Icon', { exact: true }).setInputFiles({
+    name: 'logo.gif',
+    mimeType: 'image/gif',
+    buffer: TINY_PNG
+  });
+  await expect(editor.getByText('Choose a PNG or JPG image.')).toBeVisible();
+  await expect(editor.getByTestId('icon-preview')).toHaveCount(0);
+});
+
+test('the card menu opens under its own button, wherever the card sits', async ({ page }) => {
+  const many = Array.from({ length: 16 }, (_, i) => ({
+    ...HOSTS[0],
+    name: `srv-${i + 1}`,
+    hostname: `srv-${i + 1}.example.com`
+  }));
+  await page.setViewportSize({ width: 1100, height: 600 });
+  await boot(page, many);
+
+  for (const name of ['srv-1', 'srv-2', 'srv-3', 'srv-16']) {
+    const trigger = page.getByRole('button', { name: `More actions for ${name}`, exact: true });
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    const menu = page.getByRole('menu', { name: `More actions for ${name}`, exact: true });
+    await expect(menu).toBeVisible();
+
+    const t = (await trigger.boundingBox())!;
+    const m = (await menu.boundingBox())!;
+    // Right edges line up, so a card at the window's right edge is never cut off…
+    expect(Math.abs(m.x + m.width - (t.x + t.width))).toBeLessThanOrEqual(2);
+    expect(m.x).toBeGreaterThanOrEqual(0);
+    // …and it hugs the button on whichever side has room.
+    const gap = m.y >= t.y ? m.y - (t.y + t.height) : t.y - (m.y + m.height);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(8);
+    expect(m.y).toBeGreaterThanOrEqual(0);
+    expect(m.y + m.height).toBeLessThanOrEqual(600);
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  }
 });
 
 test.describe('on Linux', () => {

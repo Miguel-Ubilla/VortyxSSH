@@ -76,6 +76,10 @@ pub struct HostEntry {
     /// Notes in free text about this host.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
+    /// Picture for the host's card in place of its initials: a `data:image/png;base64,…`
+    /// URI that the form has already scaled down, keeping its proportions.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
     /// The origin of this entry.
     #[serde(default)]
     pub source: EntryOrigin,
@@ -168,6 +172,7 @@ impl Default for HostEntry {
             proxy_jump: None,
             tags: Vec::new(),
             notes: None,
+            icon: None,
             source: EntryOrigin::default(),
             original_ssh_host: None,
             monitoring: WatchMode::default(),

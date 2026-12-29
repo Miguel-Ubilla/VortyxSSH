@@ -230,3 +230,35 @@ test('lists a shared host name once in the runner, as the host a run uses', asyn
   await expect(web).toHaveAttribute('aria-checked', 'true');
   await expect(runner.getByText('Run on 1 of 2')).toBeVisible();
 });
+
+test('the host list of the runner keeps room for several rows, even beside parameters', async ({ page }) => {
+  const many = Array.from({ length: 30 }, (_, i) => ({
+    ...HOSTS[0],
+    name: `srv-${i + 1}`,
+    hostname: `srv-${i + 1}.example.com`
+  }));
+  await page.setViewportSize({ width: 1280, height: 620 });
+  await boot(page, SNIPPETS, many);
+
+  await page.getByRole('button', { name: 'Run restart-web' }).click();
+  const runner = page.getByRole('dialog', { name: 'Run', exact: true });
+  await expect(runner).toBeVisible();
+
+  // The list scrolls on its own and shows at least five rows next to the parameter field.
+  const list = runner.getByRole('list');
+  const { visibleRows, scrolls } = await list.evaluate((ul) => {
+    const box = ul.getBoundingClientRect();
+    const rows = [...ul.querySelectorAll('li')].filter((li) => {
+      const r = li.getBoundingClientRect();
+      return r.top >= box.top && r.bottom <= box.bottom;
+    });
+    return { visibleRows: rows.length, scrolls: ul.scrollHeight > ul.clientHeight };
+  });
+  expect(visibleRows).toBeGreaterThanOrEqual(5);
+  expect(scrolls).toBe(true);
+
+  // The dialog stays inside the window.
+  const sheet = await runner.boundingBox();
+  expect(sheet!.y).toBeGreaterThanOrEqual(0);
+  expect(sheet!.y + sheet!.height).toBeLessThanOrEqual(620);
+});

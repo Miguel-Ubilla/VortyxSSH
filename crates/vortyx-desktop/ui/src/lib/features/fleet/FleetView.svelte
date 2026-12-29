@@ -10,7 +10,7 @@
   import { get } from 'svelte/store';
   import type { HostPayload, HostDraftPayload } from '#lib/backend/contract.ts';
   import { Chip, StatusDot, Icon, Button, healthToken } from '#lib/ui/index.ts';
-  import { pick, focusFirstItem, stepMenu } from '#lib/ui/menuNav.ts';
+  import { pick, focusFirstItem, stepMenu, placeUnderTrigger } from '#lib/ui/menuNav.ts';
   import {
     hostTiles,
     matchHosts,
@@ -662,11 +662,18 @@
       <div class="flex items-start gap-4">
         <!-- A steady colour for each host together with its initials: the card's identity at a glance. -->
         <div
-          class="grid size-16 shrink-0 place-items-center text-xl font-extrabold tracking-wide text-bg"
-          style:background-color="var(--hue-{hue})"
+          class="grid size-16 shrink-0 place-items-center overflow-hidden text-xl font-extrabold tracking-wide {card
+            .host.icon
+            ? 'bg-surface-inset'
+            : 'text-bg'}"
+          style:background-color={card.host.icon ? undefined : `var(--hue-${hue})`}
           aria-hidden="true"
         >
-          {tileInitials(card.host.name)}
+          {#if card.host.icon}
+            <img src={card.host.icon} alt="" class="size-full object-contain p-1" draggable="false" />
+          {:else}
+            {tileInitials(card.host.name)}
+          {/if}
         </div>
 
         <div class="min-w-0 flex-1">
@@ -761,6 +768,7 @@
             aria-label={$tr('dashboard.moreActions', { name: card.host.name })}
             class="menu"
             tabindex="-1"
+            onbeforetoggle={placeUnderTrigger}
             ontoggle={focusFirstItem}
             onkeydown={stepMenu}
           >

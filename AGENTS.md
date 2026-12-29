@@ -84,9 +84,9 @@ Los datos de `~/.config/vortyx-desktop/` se conservan al reinstalar:
 
 ```bash
 cd crates/vortyx-desktop && ./ui/node_modules/.bin/tauri build --bundles deb
-sudo apt install --reinstall "./target/release/bundle/deb/Vortyx SSH_0.2.0_amd64.deb"
+sudo apt install --reinstall "./target/release/bundle/deb/Vortyx SSH_0.4.2_amd64.deb"
 ```
-(Sustituir `0.2.0` por la versión de `Cargo.toml`.)
+(Sustituir `0.4.1` por la versión de `Cargo.toml`.)
 
 ### Requisito único en GitHub
 Secret `TAURI_SIGNING_PRIVATE_KEY` con el contenido de `~/.tauri/vortyx-desktop.key`.

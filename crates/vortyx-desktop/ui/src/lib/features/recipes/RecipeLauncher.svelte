@@ -63,13 +63,16 @@
     'focus-visible:ring-2 focus-visible:ring-focus placeholder:text-faint';
 </script>
 
-<Modal label={$tr('snippets.run')} onClose={onCancel}>
+<Modal label={$tr('snippets.run')} onClose={onCancel} wide tall>
   <header class="border-b border-line px-5 py-3.5">
     <h2 class="truncate text-sm font-semibold">{$tr('snippets.runTitle', { name: snippet.name })}</h2>
     <p class="mt-0.5 truncate font-mono text-xs text-faint">{snippet.command}</p>
   </header>
 
-  <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+  <!-- The body takes the size of its content and the host list brings its own height limit,
+       as the command palette's does. A `flex-1` list inside this dialog collapses to a single
+       strip in WebKitGTK, which is what the desktop app renders with. -->
+  <div class="min-h-0 space-y-4 overflow-y-auto px-5 py-4">
     {#if params.length}
       <div class="space-y-3">
         <h3 class="text-[11px] font-medium uppercase tracking-[0.18em] text-faint">
@@ -93,7 +96,7 @@
       {#if $inventory.length === 0}
         <p class="text-sm text-muted">{$tr('snippets.noHosts')}</p>
       {:else}
-        <ul class="space-y-1">
+        <ul class="max-h-[min(24rem,50vh)] space-y-1 overflow-y-auto">
           {#each choices as host (host.name)}
             {const checked = $derived(selected.has(host.name))}
             <li>

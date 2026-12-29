@@ -5,7 +5,7 @@ use vortyx_engine::config::{read_inventory, write_inventory};
 use vortyx_engine::ssh::entry::{EntryOrigin, HostEntry};
 
 use crate::fault::IpcFailure;
-use crate::payloads::{HostDraftPayload, HostPayload, validate_rules};
+use crate::payloads::{HostDraftPayload, HostPayload, validate_icon, validate_rules};
 use crate::runtime::AppRuntime;
 use crate::signals;
 
@@ -81,6 +81,7 @@ pub async fn upsert_host_entry(
     state: State<'_, AppRuntime>,
 ) -> Result<(), IpcFailure> {
     validate_rules(&input.local_forwards).map_err(|message| IpcFailure { message })?;
+    validate_icon(input.icon.as_deref()).map_err(|message| IpcFailure { message })?;
     // Only the parsed import records its bastion and key path, and neither of them
     // crosses the boundary, so they are read from the cache before the write is
     // handed to a blocking task.
@@ -192,6 +193,7 @@ mod tests {
             proxy_jump: None,
             tags: vec![],
             notes: None,
+            icon: None,
             monitoring: None,
             monitor_port: None,
             local_forwards: vec![],

@@ -11,6 +11,7 @@
   import { onWindows } from '#lib/shared/runtimeOs.ts';
   import { vaultKeys, reloadVaultKeys } from '#lib/features/vault/vaultKeys.ts';
   import { tr } from '#lib/shared/lang/catalog.ts';
+  import { ICON_ACCEPT, readIcon } from '#lib/features/fleet/hostIcon.ts';
   import { disguiseAddress, disguiseHost, disguiseText, privacyMode } from '#lib/shared/privacy.ts';
   import {
     wrapIpv6,
@@ -54,6 +55,7 @@
   });
   let error = $state<string | null>(null);
   let submitting = $state(false);
+  let iconPicker = $state<HTMLInputElement>();
   let nameField = $state<HTMLInputElement>();
   let hostnameField = $state<HTMLInputElement>();
   let userField = $state<HTMLInputElement>();
@@ -100,6 +102,20 @@
   // boundary, so while editing it is immutable — to rename, delete and add again. Focus
   // the first editable field to match.
   onMount(() => (mode === 'add' ? nameField : hostnameDisguised ? userField : hostnameField)?.focus());
+
+  async function pickIcon(e: Event & { currentTarget: HTMLInputElement }): Promise<void> {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    // Cleared so that picking the same file again, after removing it, still fires.
+    input.value = '';
+    if (!file) return;
+    try {
+      fields.icon = await readIcon(file);
+      error = null;
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    }
+  }
 
   async function save(): Promise<void> {
     const result = formToDraft(fields);
@@ -254,6 +270,44 @@
           autocomplete="off"
         />
       </label>
+
+      <div class="space-y-1.5">
+        <span class="block text-xs font-medium text-muted">{$tr('hostEditor.icon')}</span>
+        <div class="flex items-center gap-3">
+          <div
+            class="grid size-12 shrink-0 place-items-center overflow-hidden bg-surface-inset text-xs text-faint"
+          >
+            {#if fields.icon}
+              <img
+                src={fields.icon}
+                alt={$tr('hostEditor.iconPreview')}
+                class="size-full object-contain p-0.5"
+                data-testid="icon-preview"
+              />
+            {:else}
+              <span aria-hidden="true">{(fields.name.trim() || '?').slice(0, 2).toUpperCase()}</span>
+            {/if}
+          </div>
+          <input
+            bind:this={iconPicker}
+            type="file"
+            accept={ICON_ACCEPT}
+            class="sr-only"
+            tabindex="-1"
+            aria-label={$tr('hostEditor.icon')}
+            onchange={pickIcon}
+          />
+          <button type="button" class={smallButtonClass} onclick={() => iconPicker?.click()}>
+            {fields.icon ? $tr('hostEditor.iconChange') : $tr('hostEditor.iconChoose')}
+          </button>
+          {#if fields.icon}
+            <button type="button" class={smallButtonClass} onclick={() => (fields.icon = '')}>
+              {$tr('hostEditor.iconRemove')}
+            </button>
+          {/if}
+        </div>
+        <p class="text-xs text-faint">{$tr('hostEditor.iconHint')}</p>
+      </div>
 
       <div class="space-y-1">
         <label class={label}>

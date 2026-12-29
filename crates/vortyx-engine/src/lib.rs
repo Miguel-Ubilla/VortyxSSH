@@ -5,6 +5,7 @@
 //! on this crate, never the reverse: nothing in here may depend on crates for
 //! terminal rendering, input, or the CLI.
 
+pub mod backup;
 pub mod config;
 pub mod notices;
 pub mod paths;

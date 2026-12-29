@@ -60,6 +60,14 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 semver = "1"
 sha2 = "0.10"
 
+# Backups — a password becomes a key with Argon2id and AES-256-GCM (ring, which is already
+# linked for rustls and russh) seals the body. `serde_json` is the on-disk format.
+argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
+ring = "0.17"
+base64 = "0.22"
+zeroize = "1"
+serde_json = "1"
+
 # Drive letters to which the local file panes can switch. Already built for tokio.
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

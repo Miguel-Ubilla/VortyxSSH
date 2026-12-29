@@ -27,6 +27,8 @@ export interface HostFormState {
   password: string;
   tags: string;
   notes: string;
+  /** The card's picture as a PNG data URI; empty means the initials. */
+  icon: string;
   monitoring: WatchModePayload;
   /** Port to probe; empty means "the host's SSH port". Used solely for `tcpPort`. */
   monitorPort: string;
@@ -47,6 +49,7 @@ export function blankHostForm(): HostFormState {
     password: '',
     tags: '',
     notes: '',
+    icon: '',
     monitoring: 'ssh',
     monitorPort: '',
     forwards: [],
@@ -83,6 +86,7 @@ export function hostToForm(h: HostPayload): HostFormState {
     password: '',
     tags: h.tags.join(', '),
     notes: h.notes ?? '',
+    icon: h.icon ?? '',
     monitoring: h.monitoring,
     monitorPort: h.monitorPort == null ? '' : String(h.monitorPort),
     forwards: h.localForwards.map(tunnelToRow),
@@ -206,6 +210,7 @@ export function formToDraft(f: HostFormState): HostFormOutcome {
       password: password || undefined,
       tags,
       notes: notes || undefined,
+      icon: f.icon || undefined,
       monitoring: f.monitoring,
       monitorPort,
       localForwards,

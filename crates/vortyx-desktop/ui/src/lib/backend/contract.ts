@@ -476,6 +476,55 @@ async writeUpdatePrefs(config: UpdatePrefsPayload) : Promise<Result<null, IpcFai
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * Asks where to save, then writes the backup there. With a password the file is sealed
+ * and carries passwords and private keys; without one it is readable and carries neither.
+ * `ui` is the interface preferences as JSON text. Resolves to the saved path, or `None`
+ * when the dialog was dismissed.
+ */
+async backupExport(password: string | null, ui: string | null) : Promise<Result<string | null, IpcFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("backup_export", { password, ui }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks which backup file to import. Resolves to its path, or `None` when dismissed.
+ */
+async backupChoose() : Promise<Result<string | null, IpcFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("backup_choose") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Reads the file and reports what it holds and which version wrote it. A protected file
+ * still reports its version before a password is given.
+ */
+async backupInspect(path: string, password: string | null) : Promise<Result<BackupPreviewPayload, IpcFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("backup_inspect", { path, password }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Merges the backup into this machine's configuration: entries with the same name are
+ * replaced, everything else is left alone.
+ */
+async backupImport(path: string, password: string | null) : Promise<Result<BackupReportPayload, IpcFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("backup_import", { path, password }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 
@@ -536,6 +585,27 @@ transferTick: "transfer-tick"
 
 /** user-defined types **/
 
+/**
+ * How the version that wrote the file relates to the running one.
+ */
+export type BackupCompatPayload = "same" | "older" | "newer" | "unknown"
+/**
+ * Result of inspecting a backup file. The counts are zero until `state` is `ready`.
+ */
+export type BackupPreviewPayload = { state: BackupStatePayload; appVersion: string; createdAt: string; encrypted: boolean; compat: BackupCompatPayload; hosts: number; snippets: number; keys: number; hasSecrets: boolean; 
+/**
+ * Sections the file lacks — a sign it was written by an older version.
+ */
+missing: string[] }
+/**
+ * What an import changed. `ui` holds the interface preferences as JSON text, for the
+ * frontend to apply.
+ */
+export type BackupReportPayload = { hostsAdded: number; hostsUpdated: number; snippetsAdded: number; snippetsUpdated: number; keysAdded: number; keysReused: number; hostsWithoutKey: number; ui: string | null }
+/**
+ * How far the inspection of a file got.
+ */
+export type BackupStatePayload = "ready" | "passwordRequired" | "wrongPassword" | "tooNew"
 /**
  * An entry (file or directory) in an SFTP panel listing. Derived from the
  * core `DirItem`; `primary_file` is the absolute path that the frontend marks entries by.
@@ -599,13 +669,22 @@ export type FoundServicePayload = { kind: ServiceTypePayload; metrics: ServiceSt
  * leave again: the outbound `HostPayload` omits both. Because it is inbound only, it
  * derives only `Deserialize` (not `Serialize`).
  */
-export type HostDraftPayload = { name: string; hostname: string; user: string; port: number; identityFile?: string | null; password?: string | null; proxyJump?: string | null; tags: string[]; notes?: string | null; monitoring?: WatchModePayload | null; monitorPort?: number | null; localForwards: ForwardRulePayload[]; tunnelAutostart: boolean; forwardAgent: boolean }
+export type HostDraftPayload = { name: string; hostname: string; user: string; port: number; identityFile?: string | null; password?: string | null; proxyJump?: string | null; tags: string[]; notes?: string | null; 
+/**
+ * Unlike a secret, the icon is visible to the form, so what arrives is what is kept:
+ * `None` removes it.
+ */
+icon?: string | null; monitoring?: WatchModePayload | null; monitorPort?: number | null; localForwards: ForwardRulePayload[]; tunnelAutostart: boolean; forwardAgent: boolean }
 /**
  * A host as the frontend sees it — with password and private-key material left out.
  * `hasKey` says whether an identity file is configured;
  * the key path never crosses the boundary itself.
  */
-export type HostPayload = { name: string; hostname: string; user: string; port: number; tags: string[]; notes?: string | null; source: OriginPayload; hasKey: boolean; passwordAuthDisabled?: boolean | null; monitoring: WatchModePayload; monitorPort?: number | null; localForwards: ForwardRulePayload[]; tunnelAutostart: boolean; forwardAgent: boolean }
+export type HostPayload = { name: string; hostname: string; user: string; port: number; tags: string[]; notes?: string | null; 
+/**
+ * Picture for the card, as a `data:image/png;base64,…` URI; initials when absent.
+ */
+icon?: string | null; source: OriginPayload; hasKey: boolean; passwordAuthDisabled?: boolean | null; monitoring: WatchModePayload; monitorPort?: number | null; localForwards: ForwardRulePayload[]; tunnelAutostart: boolean; forwardAgent: boolean }
 /**
  * A snapshot of the metrics of a host. The `Instant` from the core is
  * reduced to `ageSeconds` (seconds elapsed since the sample) so that it can be serialised.
