@@ -96,22 +96,22 @@ const PUBLIC_OCTETS = [
 
 // Made-up words for disguised domains; a hostname label that looks real.
 const FAKE_DOMAIN_WORDS = [
-  'nova',
-  'atlas',
-  'harbor',
-  'quartz',
-  'vertex',
-  'cobalt',
-  'summit',
-  'delta',
-  'onyx',
-  'cedar',
-  'orbit',
-  'flux',
-  'ridge',
-  'pixel',
-  'crimson',
-  'zephyr'
+  'amber',
+  'basalt',
+  'canyon',
+  'drift',
+  'ember',
+  'fjord',
+  'glacier',
+  'horizon',
+  'indigo',
+  'jasper',
+  'keel',
+  'lantern',
+  'meadow',
+  'nexus',
+  'obsidian',
+  'solstice'
 ];
 
 function looksLikeIpv4(host: string): boolean {
