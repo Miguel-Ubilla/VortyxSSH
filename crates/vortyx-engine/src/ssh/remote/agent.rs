@@ -4,20 +4,24 @@
 use std::collections::HashSet;
 #[cfg(unix)]
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
 #[cfg(unix)]
-use std::sync::{MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
+#[cfg(unix)]
 use anyhow::{Context, anyhow};
+#[cfg(unix)]
 use russh::client::{self, Handle};
+#[cfg(unix)]
 use russh::keys::{HashAlg, PublicKey};
+#[cfg(unix)]
 use tokio::time;
 
 // ---------------------------------------------------------------------------
 // Implementation of the russh Handler
 // ---------------------------------------------------------------------------
 
+#[cfg(unix)]
 use super::*;
 
 /// Time the SSH agent is given to respond to the connect and to the key listing. An
