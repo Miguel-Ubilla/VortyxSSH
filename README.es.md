@@ -6,7 +6,7 @@
 
 ### Todos tus servidores en una sola ventana: panel, terminal, SFTP y snippets.
 
-<img src="assets/screenshot.webp" alt="Panel de Vortyx SSH" width="900">
+<img src="assets/vortyx_dashboard.jpeg" alt="Panel de Vortyx SSH" width="900">
 
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 [![Última versión](https://img.shields.io/github/v/release/Miguel-Ubilla/VortyxSSH?label=última)](https://github.com/Miguel-Ubilla/VortyxSSH/releases/latest)
@@ -16,8 +16,7 @@
 
 ---
 
-Vortyx SSH es una aplicación de escritorio (Tauri 2 + Svelte 5 + Rust) para administrar
-servidores por SSH.
+Vortyx SSH es una aplicación de escritorio **multiplataforma** (**Linux, Windows y macOS**) construida con Tauri 2, Svelte 5 y Rust para administrar servidores por SSH.
 
 ## Características
 
