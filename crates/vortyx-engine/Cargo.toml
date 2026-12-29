@@ -1,0 +1,69 @@
+[package]
+name = "vortyx-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "SSH engine, configs, metrics, and updater powering Vortyx SSH frontends"
+license.workspace = true
+repository.workspace = true
+keywords = ["ssh", "devops"]
+categories = ["network-programming"]
+
+[lints]
+workspace = true
+
+[dependencies]
+# `net`: the listeners on the local side of port forwarding.
+tokio = { workspace = true, features = ["net"] }
+
+# SSH. Uses the ring backend rather than aws-lc-rs: aws-lc-sys requires cmake and NASM
+# on Windows. flate2 preserves zlib compression.
+# Since 0.66 algorithms must be opted into; the list below matches precisely what `ssh/remote`
+# offers (KEX_ORDER / CIPHER_ORDER / MAC_ORDER), together with the host key types `known_hosts` pins.
+russh = { version = "0.67.1", default-features = false, features = [
+    "ring", "flate2", "key-rsa", "key-ecdsa", "key-encryption", "hash-sha1",
+    "cipher-aes-cbc", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh",
+] }
+russh-sftp = "4.0"
+
+# Serialising data
+serde = { workspace = true }
+toml = { workspace = true }
+
+# Log output
+tracing = { workspace = true }
+
+# Handling of errors
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+
+# Async traits employed as trait objects: password prompts, service providers
+async-trait = "0.1"
+
+# Feature B: Automatic SSH Key Setup — generating timestamps
+chrono = { workspace = true }
+
+# Paths that work across platforms (P-CROSS-01)
+dirs = { workspace = true }
+
+# Patterns of glob(7) inside ssh_config `Include` directives
+glob = "0.3"
+
+# Terminal emulator — screen model of vt100 (the PTY comes from russh channels)
+vt100 = "0.15"
+
+# Release lookup — querying GitHub Releases and verifying checksums
+# `rustls-no-provider` leaves aws-lc-rs (cmake + NASM on Windows) out of the build; the
+# ring provider gets installed explicitly in `update::http_client`.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+semver = "1"
+sha2 = "0.10"
+
+# Drive letters to which the local file panes can switch. Already built for tokio.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["full", "test-util"] }
+tempfile = "3"

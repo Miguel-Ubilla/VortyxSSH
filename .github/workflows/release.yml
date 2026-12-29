@@ -1,0 +1,388 @@
+name: Release
+
+# Runs solely when a tag such as v1.0.0, v1.2.3, etc. is pushed.
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  # Manual dry run: produce the desktop installers on each OS so a release can be checked
+  # ahead of tagging. The publish job depends on a tag (see below), so nothing gets published.
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  # ── 1. Quality checks (identical to the CI workflow) ───────────────────────
+  ci:
+    name: CI checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ci-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - run: cargo test -p vortyx-engine --verbose
+      - run: cargo clippy -p vortyx-engine --all-targets -- -D warnings
+      - run: cargo fmt --check
+
+      # Every artifact is named after the manifest version by the bundlers, and the collect
+      # steps verify the bundles against it — so a tag differing from the manifest
+      # would pass through all of that and publish the binaries of the previous version.
+      - name: Tag matches the workspace version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          version="$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)"
+          [ "$version" = "${GITHUB_REF_NAME#v}" ] ||
+            { echo "tag ${GITHUB_REF_NAME} does not match version $version"; exit 1; }
+
+  # ── 2. Produce the desktop installers ─────────────────────────────────
+  #
+  # Native Tauri bundles, given the stable names `vortyx-desktop-<target>.<ext>` so
+  # install.sh is able to build download URLs. macOS is shipped ad-hoc signed and not
+  # notarized (a documented Gatekeeper bypass, needed once). Linux covers x86_64 only.
+  #
+  #   macos-latest   → aarch64-apple-darwin   (native)        → .dmg
+  #   macos-latest   → x86_64-apple-darwin    (cross)         → .dmg
+  #   ubuntu-22.04   → x86_64-unknown-linux-gnu                → .deb + .AppImage + .rpm
+  #   windows-latest → x86_64-pc-windows-msvc                  → NSIS -setup.exe
+  bundle-desktop:
+    name: Bundle desktop · ${{ matrix.target }}
+    needs: ci
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # [macOS TEMPORARILY DISABLED]
+          # - target:  aarch64-apple-darwin
+          #   runner:  macos-latest
+          #   bundles: dmg
+          #   asset:   vortyx-desktop-aarch64-apple-darwin
+          # - target:  x86_64-apple-darwin
+          #   runner:  macos-latest
+          #   bundles: dmg
+          #   asset:   vortyx-desktop-x86_64-apple-darwin
+          - target:  x86_64-unknown-linux-gnu
+            runner:  ubuntu-22.04
+            bundles: deb,appimage,rpm
+            asset:   vortyx-desktop-x86_64
+          - target:  x86_64-pc-windows-msvc
+            runner:  windows-latest
+            bundles: nsis
+            asset:   vortyx-desktop-x86_64
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/vortyx-desktop/ui/package-lock.json
+
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: gui-${{ matrix.target }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            gui-${{ matrix.target }}-cargo-
+
+      # Build dependencies of Tauri v2 (webkit2gtk + appindicator; patchelf/file for
+      # the AppImage, squashfs-tools to unpack it once more below). They are needed on
+      # Linux only; macOS/Windows rely on system webviews.
+      - name: Install Linux bundle dependencies
+        if: runner.os == 'Linux'
+        timeout-minutes: 6
+        run: |
+          # In the image's mirrorlist an Azure mirror comes first. If it black-holes
+          # connections, apt keeps trying it for each index file before falling back,
+          # which cost one run 36 minutes and, even with retries capped, over
+          # six. Aim apt directly at the canonical archive: only two dev
+          # packages are installed, so the closeness of the mirror isn't worth that risk.
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            echo 'https://archive.ubuntu.com/ubuntu/' | sudo tee /etc/apt/apt-mirrors.txt > /dev/null
+          fi
+          printf 'Acquire::Retries "2";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' \
+            | sudo tee /etc/apt/apt.conf.d/99-vtx-ci-timeouts > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
+            libayatana-appindicator3-dev libssl-dev patchelf file squashfs-tools
+
+      - name: Install the Tauri CLI
+        run: npm install -g @tauri-apps/cli@^2
+
+      - name: Install frontend dependencies
+        working-directory: crates/vortyx-desktop/ui
+        run: npm ci
+
+      # The cache above brings back the entire `target` tree, including bundles left
+      # by an earlier run, and the bundler only ever adds to `bundle/`. Wipe it so the
+      # collect steps see only what this run produces.
+      - name: Drop bundles left by an earlier run
+        shell: bash
+        run: rm -rf "target/${{ matrix.target }}/release/bundle"
+
+      # `tauri build` executes the frontend build (beforeBuildCommand), compiles the
+      # Vortyx SSH binary, then packages the bundles that were requested.
+      - name: Build bundles
+        working-directory: crates/vortyx-desktop
+        env:
+          # Use the AppImage tooling with no FUSE, since CI runners don't have it.
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      # Give each produced bundle its public release name (as in the README
+      # download table and the URLs install.sh builds). Those names hold no version, so
+      # every format is first checked against the version this run built — pick up the
+      # wrong file and the release ships an old binary under a new tag, and nothing
+      # downstream (checksums included) can notice the difference.
+      - name: Collect bundles (Unix)
+        if: runner.os != 'Windows'
+        shell: bash   # `-o pipefail`, so that a failing `grep` below can't be mistaken for an empty version
+        env:
+          BUNDLES: ${{ matrix.bundles }}
+        run: |
+          out="target/${{ matrix.target }}/release/bundle"
+          version="$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)"
+          # With an empty version, the check below would match anything.
+          [ -n "$version" ] || { echo "no version in Cargo.toml"; exit 1; }
+          # A downloaded app is called "damaged" by Gatekeeper, with no way around it, if its
+          # signature fails to seal the bundle: the linker's signature covers the binary
+          # alone. Hence the app users receive, inside the dmg, must verify.
+          verify_dmg() {
+            local mnt status=0
+            mnt="$(mktemp -d)"
+            hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$1" >/dev/null
+            codesign --verify --deep --strict --verbose=2 "$mnt"/*.app || status=$?
+            # It is required by the macOS Local Network prompt; it originates in crates/vortyx-desktop/Info.plist.
+            plutil -extract NSLocalNetworkUsageDescription raw \
+              "$mnt"/*.app/Contents/Info.plist >/dev/null || status=1
+            hdiutil detach "$mnt" >/dev/null
+            return "$status"
+          }
+          collect() {
+            local files=("$out/$1"/*"$2")
+            [ -e "${files[0]}" ] || { echo "no $2 bundle"; exit 1; }
+            [ "${#files[@]}" -eq 1 ] || { echo "several $2 bundles: ${files[*]}"; exit 1; }
+            case "${files[0]}" in
+              *"$version"*) cp "${files[0]}" "$3" ;;
+              *) echo "${files[0]} is not $version"; exit 1 ;;
+            esac
+          }
+          # Governed by the formats this leg requested from `tauri build`, so a bundler that
+          # no longer emits one makes the dry run fail rather than only the tag.
+          for format in ${BUNDLES//,/ }; do
+            case "$format" in
+              dmg)      collect dmg      .dmg      "${{ matrix.asset }}.dmg"
+                        verify_dmg "${{ matrix.asset }}.dmg"
+                        if compgen -G "$out/macos/*.app.tar.gz" >/dev/null; then
+                          collect macos .app.tar.gz "${{ matrix.asset }}.app.tar.gz"
+                        fi
+                        if compgen -G "$out/macos/*.app.tar.gz.sig" >/dev/null; then
+                          collect macos .app.tar.gz.sig "${{ matrix.asset }}.app.tar.gz.sig"
+                        fi ;;
+              appimage) collect appimage .AppImage "${{ matrix.asset }}.AppImage" ;;
+              deb)      collect deb      .deb      "${{ matrix.asset }}.deb" ;;
+              rpm)      collect rpm      .rpm      "${{ matrix.asset }}.rpm" ;;
+              *) echo "unknown bundle format: $format"; exit 1 ;;
+            esac
+          done
+          ls -lh "${{ matrix.asset }}".*
+
+      # The display-stack libraries of the build host are packed into the AppImage by
+      # linuxdeploy, and AppRun places them before the system's, so a current Mesa can't
+      # create an EGL display and the app never opens (tauri-apps/tauri#15976).
+      # Repacking the bundle without them requires appimagetool, which upstream provides
+      # solely as a release asset — pinned and checksummed, because it rewrites the file
+      # this job publishes.
+      - name: Install appimagetool
+        if: contains(matrix.bundles, 'appimage')
+        run: |
+          curl -fsSL -o appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" |
+            sha256sum -c -
+          chmod +x appimagetool
+          sudo mv appimagetool /usr/local/bin/
+
+      - name: Unbundle the display stack from the AppImage
+        if: contains(matrix.bundles, 'appimage')
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1   # FUSE is absent on the runners
+        run: scripts/appimage-unbundle-display-stack.sh "${{ matrix.asset }}.AppImage"
+
+      - name: Sign AppImage for in-app updater
+        if: contains(matrix.bundles, 'appimage')
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            tauri signer sign "${{ matrix.asset }}.AppImage"
+          fi
+
+      - name: Collect bundles (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' |
+                      Select-Object -First 1).Matches[0].Groups[1].Value
+          $setup = @(Get-ChildItem "target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe")
+          if ($setup.Count -ne 1) { throw "expected one installer, found $($setup.Count): $($setup.Name -join ', ')" }
+          if ($setup[0].Name -notlike "*$version*") { throw "$($setup[0].Name) is not $version" }
+
+          # Subsystem 3 (console) causes Windows to open a terminal next to the
+          # window. Offset: PE signature (4) + COFF header (20) + 68 into the optional
+          # header, which is where the field is located in both PE32 and PE32+.
+          $exe = [IO.File]::ReadAllBytes("target/${{ matrix.target }}/release/vortyx-desktop.exe")
+          $subsystem = [BitConverter]::ToUInt16($exe, [BitConverter]::ToInt32($exe, 0x3C) + 92)
+          if ($subsystem -ne 2) { throw "vortyx-desktop.exe links as subsystem $subsystem, expected 2 (Windows GUI)" }
+
+          Copy-Item $setup[0].FullName "${{ matrix.asset }}-setup.exe"
+          $sig = "$($setup[0].FullName).sig"
+          if (Test-Path $sig) { Copy-Item $sig "${{ matrix.asset }}-setup.exe.sig" }
+          Get-ChildItem "${{ matrix.asset }}*"
+
+      - name: Upload GUI artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gui-${{ matrix.target }}
+          path: ${{ matrix.asset }}*
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  # ── 3. Make the GitHub Release and attach the binaries ─────────────────────
+  #
+  # Each of the two build jobs is required. README and install.sh refer to every asset by a
+  # fixed name, so a release lacking one means a broken download link instead of a
+  # smaller release — it is better to fail the tag and run it again.
+  publish:
+    name: Publish GitHub Release
+    needs: [bundle-desktop]
+    # Publish exclusively on a tag push — a manual dry run builds everything but
+    # skips this job. `needs` already skips it if either build job failed.
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed in order to create the Release
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      # Fetch all the artifacts (desktop bundles).
+      - name: Download all artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      # Confirm that every file is there
+      - name: List artifacts
+        run: ls -lh artifacts/
+
+      # Produce SHA256SUMS using bare filenames, letting the in-app updater and
+      # install.sh verify a downloaded installer.
+      - name: Generate checksums
+        run: |
+          cd artifacts
+          sha256sum vortyx-desktop-* > SHA256SUMS
+          cat SHA256SUMS
+
+      # Pull the block of the current release out of CHANGELOG.md: starting at the
+      # "## X.Y.Z" heading and ending at the next "## " heading or "---" rule.
+      - name: Extract changelog entry
+        id: changelog
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"   # remove the "v" at the start of the tag
+          BODY=$(awk "/^## ${VERSION} /{found=1; next} found && (/^## /||/^---\$/){exit} found{print}" CHANGELOG.md)
+          # Hand the multi-line text over via GITHUB_OUTPUT
+          {
+            echo 'body<<CHANGELOG_EOF'
+            echo "$BODY"
+            echo 'CHANGELOG_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      # Generate the Tauri v2 updater manifest (`latest.json`) out of whatever `.sig` files
+      # the bundle jobs produced.
+      - name: Generate updater manifest (latest.json)
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          NOTES: ${{ steps.changelog.outputs.body }}
+        run: |
+          python3 - << 'PY'
+          import datetime, json, os
+          from pathlib import Path
+
+          tag = os.environ["TAG_NAME"]
+          version = tag.lstrip("v")
+          repo = os.environ["REPO"]
+          notes = os.environ.get("NOTES", "").strip()
+          base = f"https://github.com/{repo}/releases/download/{tag}"
+
+          candidates = {
+              "linux-x86_64": ("vortyx-desktop-x86_64.AppImage", "vortyx-desktop-x86_64.AppImage.sig"),
+              "windows-x86_64": ("vortyx-desktop-x86_64-setup.exe", "vortyx-desktop-x86_64-setup.exe.sig"),
+              "darwin-x86_64": ("vortyx-desktop-x86_64-apple-darwin.app.tar.gz", "vortyx-desktop-x86_64-apple-darwin.app.tar.gz.sig"),
+              "darwin-aarch64": ("vortyx-desktop-aarch64-apple-darwin.app.tar.gz", "vortyx-desktop-aarch64-apple-darwin.app.tar.gz.sig"),
+          }
+          platforms = {}
+          for key, (asset, sig_file) in candidates.items():
+              sig_path = Path("artifacts") / sig_file
+              if sig_path.is_file():
+                  platforms[key] = {
+                      "signature": sig_path.read_text(encoding="utf-8").strip(),
+                      "url": f"{base}/{asset}",
+                  }
+
+          manifest = {
+              "version": version,
+              "notes": notes,
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": platforms,
+          }
+          Path("artifacts/latest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          print("Generated artifacts/latest.json with platforms:", list(platforms.keys()))
+          PY
+
+      # Attach the desktop installers together with the checksums. Each file
+      # below is required — a release that silently omits one leaves the README's
+      # download links and install.sh pointing nowhere.
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
+        with:
+          name: Vortyx SSH ${{ github.ref_name }}
+          body: ${{ steps.changelog.outputs.body }}
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          # [macOS TEMPORARILY DISABLED: vortyx-desktop-*-apple-darwin.dmg]
+          files: |
+            artifacts/vortyx-desktop-x86_64.AppImage
+            artifacts/vortyx-desktop-x86_64.deb
+            artifacts/vortyx-desktop-x86_64.rpm
+            artifacts/vortyx-desktop-x86_64-setup.exe
+            artifacts/SHA256SUMS
+            artifacts/latest.json

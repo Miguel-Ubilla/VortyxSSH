@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Vortyx SSH",
+  "identifier": "dev.vortyx.desktop",
+  "build": {
+    "frontendDist": "ui/build",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": { "cwd": "ui", "script": "npm run dev" },
+    "beforeBuildCommand": { "cwd": "ui", "script": "npm run build" }
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Vortyx SSH",
+        "width": 1100,
+        "height": 720,
+        "minWidth": 880,
+        "minHeight": 560,
+        "backgroundColor": "#0e0f13",
+        "visible": false,
+        "theme": "Dark",
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": ["dmg", "appimage", "deb", "nsis", "rpm"],
+    "linux": {
+      "rpm": {
+        "depends": [
+          "libwebkit2gtk-4.1.so.0()(64bit)",
+          "libjavascriptcoregtk-4.1.so.0()(64bit)",
+          "libgtk-3.so.0()(64bit)"
+        ]
+      }
+    },
+    "macOS": {
+      "signingIdentity": "-"
+    },
+    "category": "Utility",
+    "shortDescription": "Native GUI for the Vortyx SSH engine",
+    "longDescription": "Vortyx SSH Desktop — SSH dashboard, terminal, and SFTP file manager.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIwOTdBM0YzQjdBOUFDN0YKUldSL3JLbTM4Nk9YSU9vZlZIZlBxSVFRSDB0T3YzdE1TQ2tBenJrT3U1TGF1ZFFyM2V1dXV3aU0K",
+      "endpoints": [
+        "https://github.com/Miguel-Ubilla/VortyxSSH/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

@@ -1,0 +1,327 @@
+@import 'tailwindcss';
+
+/* Colour utilities map onto the semantic CSS variables defined below. The stock
+   palette is wiped, hence a stray `bg-red-500` just yields no class. */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-inherit: inherit;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-inset: var(--surface-inset);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-focus: var(--focus-ring);
+  --color-glass: var(--glass);
+  --color-overlay: var(--overlay);
+  --color-status-ok: var(--status-ok);
+  --color-status-warn: var(--status-warn);
+  --color-status-crit: var(--status-crit);
+  --color-status-off: var(--status-off);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-line-strong);
+  --color-selected: var(--selected);
+  --color-hue-1: var(--hue-1);
+  --color-hue-2: var(--hue-2);
+  --color-hue-3: var(--hue-3);
+  --color-hue-4: var(--hue-4);
+  --color-hue-5: var(--hue-5);
+  --color-hue-6: var(--hue-6);
+
+  /* Square-cornered design language: controls and cards get hardly any rounding;
+     the full radius is reserved for status dots and the odd knob. */
+  --radius-*: initial;
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-full: 9999px;
+
+  --font-sans: Inter, ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace, 'Symbols Nerd Font Mono',
+    'Symbols Nerd Font', 'MesloLGS NF', 'JetBrainsMono Nerd Font Mono', 'JetBrainsMono Nerd Font',
+    'Hack Nerd Font Mono', 'Hack Nerd Font', 'FiraCode Nerd Font Mono', 'FiraCode Nerd Font';
+  --shadow-soft: var(--shadow-soft-value);
+}
+
+/* v4 stopped applying a default border colour; the hairline token stays. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop {
+    border-color: var(--border);
+  }
+}
+
+:root[data-theme='light'] {
+  --bg: #eef0f4;
+  --surface: #ffffff;
+  --surface-raised: #f8f9fb;
+  --surface-inset: #e4e7ed;
+  --selected: #dfe3ea;
+  --text: #15171c;
+  --text-muted: #565c68;
+  --text-faint: #8a909c;
+  --border: #d3d7df;
+  --border-line-strong: #b4bac6;
+  --accent: #15171c;
+  --accent-fg: #ffffff;
+  --focus-ring: rgba(21, 23, 28, 0.45);
+  --glass: rgba(255, 255, 255, 0.88);
+  --overlay: rgba(21, 23, 28, 0.4);
+  --status-ok: #1e824c;
+  --status-warn: #a86a0c;
+  --status-crit: #c0392b;
+  --status-off: #6e7681;
+  --hue-1: #1f9d55;
+  --hue-2: #d6336c;
+  --hue-3: #2f7de1;
+  --hue-4: #6a5bd6;
+  --hue-5: #d9622b;
+  --hue-6: #0f9aa8;
+  --shadow-soft-value: 0 10px 30px -12px rgba(21, 23, 28, 0.2);
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e0f13;
+  --surface: #14151a;
+  --surface-raised: #1a1c22;
+  --surface-inset: #0b0c0f;
+  --selected: #1d2028;
+  --text: #f4f5f7;
+  --text-muted: #a2a7b3;
+  --text-faint: #767c89;
+  --border: #272a32;
+  --border-line-strong: #3a3e49;
+  --accent: #f4f5f7;
+  --accent-fg: #0e0f13;
+  --focus-ring: rgba(244, 245, 247, 0.5);
+  --glass: rgba(20, 21, 26, 0.86);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --status-ok: #5fd08a;
+  --status-warn: #e8c15a;
+  --status-crit: #f07777;
+  --status-off: #7c8595;
+  --hue-1: #3ddc84;
+  --hue-2: #ff4d6d;
+  --hue-3: #6aa9ff;
+  --hue-4: #9d8cff;
+  --hue-5: #ff8a5c;
+  --hue-6: #35c4d3;
+  --shadow-soft-value: 0 12px 32px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Window chrome. The top bar also serves as the title bar: on Windows/Linux the window
+   has no decorations and the bar renders its own controls; on macOS the native traffic
+   lights sit above its left edge, so the bar keeps --lights-w free for them. The
+   app.html pre-paint script sets it on <html>, which avoids any layout shift. */
+:root {
+  --topbar-h: 3.25rem;
+  --lights-w: 0px;
+}
+:root[data-os='macos'] {
+  --lights-w: 4.75rem;
+}
+
+@layer components {
+  /* Joined segments with square edges: the top bar's page switch, the host filter and
+     the layout toggle all follow the same design. The selected segment shows a bar
+     and not only a tint, so the state never depends on colour alone (and it still
+     works in forced-colors mode). */
+  .seg-group {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .seg {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    block-size: 2.25rem;
+    padding-inline: 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition:
+      background-color 0.12s,
+      color 0.12s;
+  }
+  .seg + .seg {
+    border-inline-start: 1px solid var(--border);
+  }
+  .seg:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+  .seg:is([aria-current='page'], [aria-checked='true'], [aria-pressed='true']) {
+    background: var(--selected);
+    color: var(--text);
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 2px solid var(--accent);
+    }
+  }
+  @media (hover: hover) {
+    .seg:hover {
+      background: var(--selected);
+      color: var(--text);
+    }
+  }
+
+  /* Square-cornered control: icon buttons and simple actions placed in the bars. */
+  .ctl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    block-size: 2.25rem;
+    min-inline-size: 2.25rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition:
+      background-color 0.12s,
+      color 0.12s,
+      border-color 0.12s;
+  }
+  .ctl:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+  .ctl:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  @media (hover: hover) {
+    .ctl:not(:disabled):hover {
+      background: var(--selected);
+      color: var(--text);
+      border-color: var(--border-line-strong);
+    }
+  }
+
+  .kbd {
+    border: 1px solid var(--border);
+    padding: 0.05rem 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--text-faint);
+  }
+
+  /* Native <dialog> sheets. Positioning and chrome are defined here a single time; the
+     page underneath is inert and the backdrop darkens it (top layer, so z-index
+     juggling is unnecessary). */
+  dialog.sheet {
+    margin: 12vh auto auto;
+    padding: 0;
+    inline-size: min(32rem, calc(100vw - 2rem));
+    max-block-size: 76vh;
+    border: 1px solid var(--border-line-strong);
+    background: var(--surface-raised);
+    color: var(--text);
+    box-shadow: var(--shadow-soft-value);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  dialog.sheet[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  dialog.sheet.wide {
+    inline-size: min(36rem, calc(100vw - 2rem));
+  }
+  dialog.sheet.palette {
+    margin-block-start: 14vh;
+    inline-size: min(36rem, calc(100vw - 2rem));
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+  }
+  dialog.sheet::backdrop {
+    background: var(--overlay);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  /* Popover menus (the tile's "…"): fixed position, and a script puts them next to the
+     trigger. */
+  .menu-item {
+    display: flex;
+    inline-size: 100%;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+    text-align: start;
+    color: var(--text);
+  }
+  .menu-item:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    .menu-item:hover {
+      background: var(--selected);
+    }
+  }
+
+  [popover].menu {
+    margin: 0;
+    inset: auto;
+    padding: 0.25rem;
+    min-inline-size: 12rem;
+    border: 1px solid var(--border-line-strong);
+    background: var(--surface-raised);
+    color: var(--text);
+    box-shadow: var(--shadow-soft-value);
+  }
+}
+
+html,
+body {
+  height: 100%;
+  /* The shell occupies a fixed viewport: content scrolls within its own panes, while
+     the window itself never scrolls or rubber-bands (no empty gap on overscroll). */
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* Feels like a native app: chrome, cards, and labels cannot be selected. Selection
+     is turned back on solely within a terminal session and in editable fields. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-fg);
+}

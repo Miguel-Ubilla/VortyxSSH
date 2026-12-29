@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="%sveltekit.assets%/emblem.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // No-FOUC: apply the saved theme ahead of the first frame. It reflects the
+      // localStorage value kept by the theme store, and falls back to dark.
+      (function () {
+        try {
+          var t = localStorage.getItem('vtx-theme');
+          document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        // Flag macOS so the top bar reserves space (--lights-w) for the native traffic
+        // lights that the overlay title bar paints on top of the app.
+        try {
+          if (/Mac/.test(navigator.userAgent)) {
+            document.documentElement.setAttribute('data-os', 'macos');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

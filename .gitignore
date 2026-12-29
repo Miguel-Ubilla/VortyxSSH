@@ -1,0 +1,20 @@
+/target
+.claude
+.DS_Store
+
+# Instruction
+/CLAUDE.md
+/tech-gui.md
+/voice-brandbook.html
+/instruction.md
+/DISTRIBUTION.md
+
+# GUI: node + Tauri build outputs, updater signing key.
+node_modules/
+crates/vortyx-desktop/gen/
+crates/vortyx-desktop/ui/build/
+crates/vortyx-desktop/ui/.svelte-kit/
+crates/vortyx-desktop/ui/test-results/
+crates/vortyx-desktop/ui/playwright-report/
+crates/vortyx-desktop/ui/playwright/.cache/
+*.tauri.key
