@@ -41,7 +41,7 @@ fn user_home() -> Option<PathBuf> {
 
 #[cfg(windows)]
 fn old_windows_file() -> Option<PathBuf> {
-    user_home().map(|home| user_home.join("ssh").join("known_hosts"))
+    user_home().map(|home| home.join("ssh").join("known_hosts"))
 }
 
 #[cfg(not(windows))]

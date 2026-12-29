@@ -114,6 +114,14 @@ pub(super) async fn push_file(
             cancel.poll()?;
             let n = local_file.read(&mut buf).await.context("read local file")?;
             if n == 0 {
+                // Flush pending writes and wait for SSH_FXP_CLOSE so the remote file is
+                // complete and closed before returning.
+                tokio::select! {
+                    closed = remote_file.shutdown() => {
+                        closed.context("close remote file")?;
+                    }
+                    () = cancel.is_aborted() => return Err(Aborted.into()),
+                }
                 return Ok(());
             }
             // Otherwise a stalled server would keep a cancel waiting until its request times out.

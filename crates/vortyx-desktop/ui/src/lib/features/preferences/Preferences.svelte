@@ -19,7 +19,7 @@
   import { onMacOS } from '#lib/shared/runtimeOs.ts';
   import { announceRelease } from '#lib/app/release.ts';
   import { faultBanner } from '#lib/app/faults.ts';
-  import { checkForRelease, getUpdatePrefs, setUpdatePrefs } from '#lib/backend/gateway.ts';
+  import { checkForRelease, getUpdatePrefs, installRelease, setUpdatePrefs } from '#lib/backend/gateway.ts';
   import { readAppVersion } from '#lib/backend/appVersion.ts';
   import BackupSection from '#lib/features/preferences/BackupSection.svelte';
 
@@ -35,6 +35,7 @@
     | { kind: 'available'; version: string }
     | { kind: 'error'; message: string };
   let check = $state<ReleaseCheck>({ kind: 'idle' });
+  let installing = $state(false);
 
   onMount(async () => {
     // It is not awaited, so the update prefs never wait for it; if the read fails,
@@ -82,6 +83,19 @@
       }
     } catch (e) {
       check = { kind: 'error', message: message(e) };
+    }
+  }
+
+  async function installUpdate(): Promise<void> {
+    installing = true;
+    try {
+      await installRelease();
+    } catch (e) {
+      const msg = message(e);
+      check = { kind: 'error', message: msg };
+      faultBanner.set(msg);
+    } finally {
+      installing = false;
     }
   }
 
@@ -343,15 +357,28 @@
               {/if}
             </p>
           </div>
-          <button
-            type="button"
-            class="inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-line-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
-            disabled={check.kind === 'checking'}
-            onclick={runCheck}
-          >
-            <Icon name="refresh" size={14} />
-            {$tr('settings.checkNow')}
-          </button>
+          <div class="flex shrink-0 items-center gap-2">
+            {#if check.kind === 'available'}
+              <button
+                type="button"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-accent px-4 py-1.5 text-sm text-accent-fg transition hover:opacity-90 disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+                disabled={installing}
+                onclick={installUpdate}
+              >
+                <Icon name="download" size={14} />
+                {installing ? $tr('update.installing') : $tr('update.download')}
+              </button>
+            {/if}
+            <button
+              type="button"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-sm border border-line-strong px-4 py-1.5 text-sm text-fg transition hover:bg-accent hover:text-accent-fg disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+              disabled={check.kind === 'checking' || installing}
+              onclick={runCheck}
+            >
+              <Icon name="refresh" size={14} />
+              {$tr('settings.checkNow')}
+            </button>
+          </div>
         </div>
       </div>
     </Surface>

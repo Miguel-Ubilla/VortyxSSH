@@ -8,6 +8,7 @@ use russh::client::{self, Handle};
 use russh::keys::{HashAlg, PrivateKeyWithHashAlg, PublicKey};
 use tokio::time;
 
+#[cfg(unix)]
 use crate::ssh::entry::HostEntry;
 use crate::ssh::keyring::{self, KeyLoadError};
 

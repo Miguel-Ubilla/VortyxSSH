@@ -4,6 +4,17 @@ Todos los cambios relevantes de Vortyx SSH se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## 0.4.3 — 2026-12-29
+
+### Añadido
+
+- Botón «Actualizar y reiniciar» directamente en Configuración → Actualizaciones cuando se detecta una nueva versión disponible.
+
+### Corregido
+
+- Subida de carpetas por SFTP (`push_file`): ahora espera el vaciado y cierre (`shutdown`) del archivo remoto antes de dar por completada la transferencia.
+- Compilación en Windows (`trust.rs` e `identities.rs`).
+
 ## 0.4.2 — 2026-12-29
 
 ### Añadido
