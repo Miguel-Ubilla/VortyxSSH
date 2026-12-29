@@ -30,6 +30,9 @@ use ipc::keystore::{discard_key, import_key, list_stored_keys};
 use ipc::provision::begin_provision;
 use ipc::recipes::{drop_recipe, list_recipes, run_recipe, store_recipe};
 use ipc::release::{apply_release, probe_release, read_update_prefs, write_update_prefs};
+use ipc::security::{
+    app_lock_status, configure_app_lock, quit_app, read_app_lock_enabled, unlock_app,
+};
 use ipc::shell::{shell_attach, shell_detach, shell_paste, shell_resize, shell_send};
 use ipc::tray_settings::configure_tray;
 use runtime::AppRuntime;
@@ -144,7 +147,12 @@ fn ipc_builder() -> Builder<tauri::Wry> {
             backup_export,
             backup_choose,
             backup_inspect,
-            backup_import
+            backup_import,
+            app_lock_status,
+            unlock_app,
+            quit_app,
+            read_app_lock_enabled,
+            configure_app_lock
         ])
         .events(collect_events![
             signals::InventoryLoaded,
@@ -378,6 +386,7 @@ fn main() {
                 gui_state.replace_inventory(hosts);
             }
             app.manage(gui_state);
+            app.manage(ipc::security::AppLockState::from_config());
 
             // The forwarders are spawned after `manage` so that both can reach `AppRuntime` through
             // `app.state()` (the bridge follows tunnel statuses; the tap routes raw bytes and ends

@@ -282,6 +282,43 @@ export async function setUpdatePrefs(config: UpdatePrefsPayload): Promise<void> 
   if (res.status === 'error') throw new Error(res.error.message);
 }
 
+/** Returns `true` when the app is locked behind the startup password. */
+export async function getAppLockStatus(): Promise<boolean> {
+  const res = await commands.appLockStatus();
+  if (res.status === 'error') throw new Error(res.error.message);
+  return res.data;
+}
+
+/** Verifies `password` and unlocks the app when it matches. */
+export async function unlockApp(password: string): Promise<boolean> {
+  const res = await commands.unlockApp(password);
+  if (res.status === 'error') throw new Error(res.error.message);
+  return res.data;
+}
+
+/** Exits the application immediately from the lock screen. */
+export async function quitApp(): Promise<void> {
+  const res = await commands.quitApp();
+  if (res.status === 'error') throw new Error(res.error.message);
+}
+
+/** Returns whether the startup password lock is enabled in `config.toml`. */
+export async function getAppLockEnabled(): Promise<boolean> {
+  const res = await commands.readAppLockEnabled();
+  if (res.status === 'error') throw new Error(res.error.message);
+  return res.data;
+}
+
+/** Enables, updates, or disables the startup password lock. */
+export async function configureAppLock(
+  currentPassword: string | null,
+  newPassword: string | null
+): Promise<boolean> {
+  const res = await commands.configureAppLock(currentPassword, newPassword);
+  if (res.status === 'error') throw new Error(res.error.message);
+  return res.data;
+}
+
 /** Choose where to save, then write the whole configuration there. With a `password` the
  *  file is sealed and carries passwords and private keys; without one it carries neither.
  *  `ui` is the interface preferences as JSON text. Resolves to the saved path, or `null`

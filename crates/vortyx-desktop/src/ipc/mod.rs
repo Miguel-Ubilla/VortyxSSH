@@ -10,5 +10,6 @@ pub mod keystore;
 pub mod provision;
 pub mod recipes;
 pub mod release;
+pub mod security;
 pub mod shell;
 pub mod tray_settings;

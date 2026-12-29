@@ -6,6 +6,16 @@ Todos los cambios relevantes de Vortyx SSH se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [versionado semántico](https://semver.org/lang/es/).
 
+## 0.5.0 — 2026-12-29
+
+### Añadido
+
+- **Bloqueo con contraseña al iniciar**: protección opcional almacenada como hash Argon2id en `config.toml`, con pantalla de desbloqueo al abrir la app (con opción de reintentar o cerrar la aplicación) y sección Seguridad en Configuración para activarla, cambiarla o desactivarla.
+
+### Cambiado
+
+- **Diseño de Configuración**: reorganizada la vista de Configuración en dos columnas para aprovechar mejor el ancho de la ventana y reducir el scroll.
+
 ## 0.4.3 — 2026-12-29
 
 ### Añadido

@@ -525,6 +525,61 @@ async backupImport(path: string, password: string | null) : Promise<Result<Backu
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * Returns `true` while the app is waiting for the startup password.
+ */
+async appLockStatus() : Promise<Result<boolean, IpcFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("app_lock_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Checks `password` against the stored Argon2id hash and unlocks the app when it matches.
+ */
+async unlockApp(password: string) : Promise<Result<boolean, IpcFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("unlock_app", { password }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Exits the application immediately (used from the lock screen).
+ */
+async quitApp() : Promise<Result<null, IpcFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("quit_app") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Reads whether the startup password lock is enabled in `config.toml`.
+ */
+async readAppLockEnabled() : Promise<Result<boolean, IpcFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("read_app_lock_enabled") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Enables, updates, or disables the startup password lock.
+ */
+async configureAppLock(currentPassword: string | null, newPassword: string | null) : Promise<Result<boolean, IpcFailure>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("configure_app_lock", { currentPassword, newPassword }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 

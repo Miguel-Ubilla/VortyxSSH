@@ -34,6 +34,7 @@ Vortyx SSH es una aplicación de escritorio **multiplataforma** (**Linux, Window
 - **Doble panel (local ↔ remoto)** para explorar directorios, subir y descargar archivos o carpetas completas, reemplazar archivos, cancelar transferencias y arrastrar y soltar.
 
 ### Seguridad, llaves y túneles
+- **Bloqueo con contraseña al iniciar**: protección opcional almacenada como hash Argon2id con pantalla de desbloqueo al abrir la app (reintentar o cerrar) y configurable desde *Configuración → Seguridad*.
 - **Bóveda de llaves SSH**: guarda tus llaves privadas una vez y reutilízalas en cualquier host; compatible con agente SSH (`ForwardAgent` / `IdentitiesOnly`) y verificación de hosts en `known_hosts`.
 - **Asistente de aprovisionamiento**: instala tu llave pública en el servidor y, si lo deseas, desactiva el acceso por contraseña con comprobación y reversión automática.
 - **Túneles SSH**: reenvío local de puertos por host, con inicio automático opcional.

@@ -2,7 +2,7 @@
   import '../app.css';
   import { onMount } from 'svelte';
   import { wireBackendEvents } from '#lib/backend/wire.ts';
-  import { reloadInventory, pollNow, applyTrayPrefs } from '#lib/backend/gateway.ts';
+  import { reloadInventory, pollNow, applyTrayPrefs, getAppLockStatus } from '#lib/backend/gateway.ts';
   import { colorScheme } from '#lib/features/preferences/scheme.ts';
   import { lang } from '#lib/shared/lang/lang.ts';
   import { consolePalette } from '#lib/features/console/consolePalette.ts';
@@ -14,8 +14,15 @@
   import { faultBanner } from '#lib/app/faults.ts';
   import { quitGuard, onWindowCloseRequested, quitDialog } from '#lib/app/exitGuard.ts';
   import QuitConfirm from '#lib/app/ExitGuard.svelte';
+  import AppLockModal from '#lib/app/AppLockModal.svelte';
 
   let { children } = $props();
+  let appLocked = $state(false);
+
+  function loadAfterUnlock(): void {
+    appLocked = false;
+    reloadInventory().catch((err) => faultBanner.set(err instanceof Error ? err.message : String(err)));
+  }
 
   onMount(() => {
     let stop: (() => void) | undefined;
@@ -45,10 +52,16 @@
     // Clean up even when the layout unmounts ahead of the subscription resolving. The
     // pollers start only after listeners are attached, so no status event gets missed.
     wireBackendEvents()
-      .then((off) => {
+      .then(async (off) => {
         if (tornDown) return off();
         stop = off;
-        reloadInventory().catch((err) => faultBanner.set(err instanceof Error ? err.message : String(err)));
+        const locked = await getAppLockStatus().catch(() => false);
+        if (tornDown) return;
+        if (locked) {
+          appLocked = true;
+        } else {
+          loadAfterUnlock();
+        }
       })
       .catch(() => {});
     // Prompts before closing the window ends any live work. Without Tauri there is no window.
@@ -77,6 +90,10 @@
 </script>
 
 {@render children()}
+{#if appLocked}
+  <div class="fixed inset-0 z-40 bg-bg"></div>
+  <AppLockModal onUnlocked={loadAfterUnlock} />
+{/if}
 {#if $quitDialog !== null}
   <QuitConfirm summary={$quitDialog} />
 {/if}

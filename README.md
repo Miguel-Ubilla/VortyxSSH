@@ -34,6 +34,7 @@ Vortyx SSH is a **cross-platform** desktop application (**Linux, Windows, and ma
 - **Dual-pane browser (local ↔ remote)** to navigate directories, upload and download files or entire folders, overwrite files, cancel transfers, and drag and drop.
 
 ### Security, Keys & Tunnels
+- **Startup password lock**: optional access password stored as an Argon2id hash with a blocking unlock prompt on launch (retry or quit) and configurable from *Settings → Security*.
 - **SSH key vault**: store your private keys once and reuse them across any host; supports SSH agent (`ForwardAgent` / `IdentitiesOnly`) and host key verification against `known_hosts`.
 - **Provisioning wizard**: installs your public key on the server and, if desired, disables password authentication with automatic verification and rollback.
 - **SSH tunnels**: local port forwarding per host, with optional autostart.
