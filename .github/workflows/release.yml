@@ -201,10 +201,13 @@ jobs:
             local files=("$out/$1"/*"$2")
             [ -e "${files[0]}" ] || { echo "no $2 bundle"; exit 1; }
             [ "${#files[@]}" -eq 1 ] || { echo "several $2 bundles: ${files[*]}"; exit 1; }
-            case "${files[0]}" in
-              *"$version"*) cp "${files[0]}" "$3" ;;
-              *) echo "${files[0]} is not $version"; exit 1 ;;
-            esac
+            if [ "${4:-}" != "--unversioned" ]; then
+              case "${files[0]}" in
+                *"$version"*) ;;
+                *) echo "${files[0]} is not $version"; exit 1 ;;
+              esac
+            fi
+            cp "${files[0]}" "$3"
           }
           for tgt in ${TARGETS//,/ }; do
             out="target/$tgt/release/bundle"
@@ -219,9 +222,9 @@ jobs:
               case "$format" in
                 dmg)      collect dmg      .dmg      "${asset}.dmg"
                           verify_dmg "${asset}.dmg" ;;
-                app)      collect macos .app.tar.gz "${asset}.app.tar.gz"
+                app)      collect macos .app.tar.gz "${asset}.app.tar.gz" --unversioned
                           if compgen -G "$out/macos/*.app.tar.gz.sig" >/dev/null; then
-                            collect macos .app.tar.gz.sig "${asset}.app.tar.gz.sig"
+                            collect macos .app.tar.gz.sig "${asset}.app.tar.gz.sig" --unversioned
                           fi ;;
                 appimage) collect appimage .AppImage "${asset}.AppImage" ;;
                 deb)      collect deb      .deb      "${asset}.deb" ;;
