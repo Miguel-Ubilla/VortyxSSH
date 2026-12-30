@@ -6,6 +6,12 @@ All notable changes to Vortyx SSH are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## 0.5.2 — 2026-12-29
+
+### Fixed
+
+- **macOS auto-updater**: enabled `app` bundle target alongside `dmg` in the release workflow and attached the `.app.tar.gz` and `.app.tar.gz.sig` updater artifacts so `latest.json` includes `darwin-aarch64` and `darwin-x86_64`.
+
 ## 0.5.1 — 2026-12-29
 
 ### Changed

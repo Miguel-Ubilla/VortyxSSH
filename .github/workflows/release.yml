@@ -68,11 +68,11 @@ jobs:
         include:
           - target:  aarch64-apple-darwin
             runner:  macos-latest
-            bundles: dmg
+            bundles: dmg,app
             asset:   vortyx-desktop-aarch64-apple-darwin
           - target:  x86_64-apple-darwin
             runner:  macos-latest
-            bundles: dmg
+            bundles: dmg,app
             asset:   vortyx-desktop-x86_64-apple-darwin
           - target:  x86_64-unknown-linux-gnu
             runner:  ubuntu-22.04
@@ -195,10 +195,8 @@ jobs:
           for format in ${BUNDLES//,/ }; do
             case "$format" in
               dmg)      collect dmg      .dmg      "${{ matrix.asset }}.dmg"
-                        verify_dmg "${{ matrix.asset }}.dmg"
-                        if compgen -G "$out/macos/*.app.tar.gz" >/dev/null; then
-                          collect macos .app.tar.gz "${{ matrix.asset }}.app.tar.gz"
-                        fi
+                        verify_dmg "${{ matrix.asset }}.dmg" ;;
+              app)      collect macos .app.tar.gz "${{ matrix.asset }}.app.tar.gz"
                         if compgen -G "$out/macos/*.app.tar.gz.sig" >/dev/null; then
                           collect macos .app.tar.gz.sig "${{ matrix.asset }}.app.tar.gz.sig"
                         fi ;;
@@ -379,7 +377,11 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             artifacts/vortyx-desktop-aarch64-apple-darwin.dmg
+            artifacts/vortyx-desktop-aarch64-apple-darwin.app.tar.gz
+            artifacts/vortyx-desktop-aarch64-apple-darwin.app.tar.gz.sig
             artifacts/vortyx-desktop-x86_64-apple-darwin.dmg
+            artifacts/vortyx-desktop-x86_64-apple-darwin.app.tar.gz
+            artifacts/vortyx-desktop-x86_64-apple-darwin.app.tar.gz.sig
             artifacts/vortyx-desktop-x86_64.AppImage
             artifacts/vortyx-desktop-x86_64.deb
             artifacts/vortyx-desktop-x86_64.rpm
