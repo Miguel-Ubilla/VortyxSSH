@@ -98,9 +98,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: gui-${{ matrix.target }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: gui-${{ matrix.runner }}-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            gui-${{ matrix.target }}-cargo-
+            gui-${{ matrix.runner }}-cargo-
 
       # Build dependencies of Tauri v2 (webkit2gtk + appindicator; patchelf/file for
       # the AppImage, squashfs-tools to unpack it once more below). They are needed on
