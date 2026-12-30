@@ -89,6 +89,7 @@ const messagesEn = {
   'settings.checkNow': 'Check now',
   'settings.about': 'About',
   'settings.version': 'Version',
+  'settings.aboutStack': 'Cross-platform desktop app built with Rust, Svelte & Tauri.',
 
   // Startup password lock
   'security.title': 'Security',
@@ -412,6 +413,7 @@ const messagesEs: Record<MessageKey, string> = {
   'settings.checkNow': 'Buscar ahora',
   'settings.about': 'Acerca de',
   'settings.version': 'Versión',
+  'settings.aboutStack': 'Aplicación de escritorio multiplataforma desarrollada con Rust, Svelte y Tauri.',
 
   'security.title': 'Seguridad',
   'security.appLock': 'Bloqueo con contraseña',

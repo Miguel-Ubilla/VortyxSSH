@@ -396,9 +396,12 @@
       {#if version}
         <Surface class="p-5">
           <h2 class="mb-3 text-sm font-semibold">{$tr('settings.about')}</h2>
-          <div class="flex items-center justify-between gap-4">
-            <p class="text-sm">{$tr('settings.version')}</p>
-            <p class="select-text text-sm tabular-nums text-muted">{version}</p>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-4">
+              <p class="text-sm">{$tr('settings.version')}</p>
+              <p class="select-text text-sm tabular-nums text-muted">{version}</p>
+            </div>
+            <p class="text-xs text-muted">{$tr('settings.aboutStack')}</p>
           </div>
         </Surface>
       {/if}

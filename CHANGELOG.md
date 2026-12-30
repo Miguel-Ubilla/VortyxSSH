@@ -6,6 +6,13 @@ All notable changes to Vortyx SSH are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## 0.5.1 — 2026-12-29
+
+### Changed
+
+- **Settings → About**: added a short description noting that Vortyx SSH is a cross-platform desktop app built with Rust, Svelte, and Tauri.
+- **Top bar**: updated the «Support Vortyx SSH» button icon from a heart to the GitHub icon.
+
 ## 0.5.0 — 2026-12-29
 
 ### Added

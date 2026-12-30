@@ -91,7 +91,7 @@
       aria-label={$tr('nav.support')}
       onclick={() => sponsorDialog.open()}
     >
-      <Icon name="heart" size={16} />
+      <Icon name="github" size={16} />
     </button>
     <button
       type="button"
