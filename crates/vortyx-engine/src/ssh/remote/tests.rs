@@ -191,9 +191,9 @@ fn case_only_an_unreachable_host_hints_at_local_network_access() {
         assert!(!message.contains(':'), "{message}");
         // EHOSTDOWN means that a host is switched off.
         let down = Error::from_raw_os_error(64);
-        assert_eq!(dial_error(&down), down.to_string());
+        assert_eq!(describe_io_error(&down), down.to_string());
         // The dial of an SSH connection reports it as well, following the reason.
-        let e = link.connect_error(russh::Error::IO(e));
+        let e = link.explain_connect_error(russh::Error::IO(e));
         assert_eq!(
             format!("{e:#}"),
             format!("SSH connection failed: {message}")

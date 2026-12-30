@@ -85,7 +85,7 @@ impl LinkProbe {
             }
             #[cfg(target_os = "macos")]
             (russh::Error::IO(e), _) if e.kind() == std::io::ErrorKind::HostUnreachable => {
-                anyhow!("SSH connection failed: {}", dial_error(&e))
+                anyhow!("SSH connection failed: {}", describe_io_error(&e))
             }
             (e, _) => anyhow::Error::new(e).context("SSH connection failed"),
         }

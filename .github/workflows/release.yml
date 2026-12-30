@@ -66,15 +66,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # [macOS TEMPORARILY DISABLED]
-          # - target:  aarch64-apple-darwin
-          #   runner:  macos-latest
-          #   bundles: dmg
-          #   asset:   vortyx-desktop-aarch64-apple-darwin
-          # - target:  x86_64-apple-darwin
-          #   runner:  macos-latest
-          #   bundles: dmg
-          #   asset:   vortyx-desktop-x86_64-apple-darwin
+          - target:  aarch64-apple-darwin
+            runner:  macos-latest
+            bundles: dmg
+            asset:   vortyx-desktop-aarch64-apple-darwin
+          - target:  x86_64-apple-darwin
+            runner:  macos-latest
+            bundles: dmg
+            asset:   vortyx-desktop-x86_64-apple-darwin
           - target:  x86_64-unknown-linux-gnu
             runner:  ubuntu-22.04
             bundles: deb,appimage,rpm
@@ -378,8 +377,9 @@ jobs:
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
-          # [macOS TEMPORARILY DISABLED: vortyx-desktop-*-apple-darwin.dmg]
           files: |
+            artifacts/vortyx-desktop-aarch64-apple-darwin.dmg
+            artifacts/vortyx-desktop-x86_64-apple-darwin.dmg
             artifacts/vortyx-desktop-x86_64.AppImage
             artifacts/vortyx-desktop-x86_64.deb
             artifacts/vortyx-desktop-x86_64.rpm
