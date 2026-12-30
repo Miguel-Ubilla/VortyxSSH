@@ -66,14 +66,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target:  aarch64-apple-darwin
+          - target:  aarch64-apple-darwin,x86_64-apple-darwin
             runner:  macos-latest
             bundles: dmg,app
-            asset:   vortyx-desktop-aarch64-apple-darwin
-          - target:  x86_64-apple-darwin
-            runner:  macos-latest
-            bundles: dmg,app
-            asset:   vortyx-desktop-x86_64-apple-darwin
+            asset:   vortyx-desktop
           - target:  x86_64-unknown-linux-gnu
             runner:  ubuntu-22.04
             bundles: deb,appimage,rpm
@@ -140,15 +136,34 @@ jobs:
       # collect steps see only what this run produces.
       - name: Drop bundles left by an earlier run
         shell: bash
-        run: rm -rf "target/${{ matrix.target }}/release/bundle"
+        env:
+          TARGETS: ${{ matrix.target }}
+        run: |
+          for tgt in ${TARGETS//,/ }; do
+            rm -rf "target/$tgt/release/bundle"
+          done
 
       # `tauri build` executes the frontend build (beforeBuildCommand), compiles the
       # Vortyx SSH binary, then packages the bundles that were requested.
-      - name: Build bundles
+      - name: Build bundles (Unix)
+        if: runner.os != 'Windows'
         working-directory: crates/vortyx-desktop
+        shell: bash
         env:
           # Use the AppImage tooling with no FUSE, since CI runners don't have it.
           APPIMAGE_EXTRACT_AND_RUN: 1
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TARGETS: ${{ matrix.target }}
+          BUNDLES: ${{ matrix.bundles }}
+        run: |
+          for tgt in ${TARGETS//,/ }; do
+            tauri build --target "$tgt" --bundles "$BUNDLES"
+          done
+
+      - name: Build bundles (Windows)
+        if: runner.os == 'Windows'
+        working-directory: crates/vortyx-desktop
+        env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
@@ -161,9 +176,10 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash   # `-o pipefail`, so that a failing `grep` below can't be mistaken for an empty version
         env:
+          TARGETS: ${{ matrix.target }}
           BUNDLES: ${{ matrix.bundles }}
+          ASSET: ${{ matrix.asset }}
         run: |
-          out="target/${{ matrix.target }}/release/bundle"
           version="$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)"
           # With an empty version, the check below would match anything.
           [ -n "$version" ] || { echo "no version in Cargo.toml"; exit 1; }
@@ -190,23 +206,31 @@ jobs:
               *) echo "${files[0]} is not $version"; exit 1 ;;
             esac
           }
-          # Governed by the formats this leg requested from `tauri build`, so a bundler that
-          # no longer emits one makes the dry run fail rather than only the tag.
-          for format in ${BUNDLES//,/ }; do
-            case "$format" in
-              dmg)      collect dmg      .dmg      "${{ matrix.asset }}.dmg"
-                        verify_dmg "${{ matrix.asset }}.dmg" ;;
-              app)      collect macos .app.tar.gz "${{ matrix.asset }}.app.tar.gz"
-                        if compgen -G "$out/macos/*.app.tar.gz.sig" >/dev/null; then
-                          collect macos .app.tar.gz.sig "${{ matrix.asset }}.app.tar.gz.sig"
-                        fi ;;
-              appimage) collect appimage .AppImage "${{ matrix.asset }}.AppImage" ;;
-              deb)      collect deb      .deb      "${{ matrix.asset }}.deb" ;;
-              rpm)      collect rpm      .rpm      "${{ matrix.asset }}.rpm" ;;
-              *) echo "unknown bundle format: $format"; exit 1 ;;
-            esac
+          for tgt in ${TARGETS//,/ }; do
+            out="target/$tgt/release/bundle"
+            if [[ "$TARGETS" == *,* ]]; then
+              asset="${ASSET}-${tgt}"
+            else
+              asset="${ASSET}"
+            fi
+            # Governed by the formats this leg requested from `tauri build`, so a bundler that
+            # no longer emits one makes the dry run fail rather than only the tag.
+            for format in ${BUNDLES//,/ }; do
+              case "$format" in
+                dmg)      collect dmg      .dmg      "${asset}.dmg"
+                          verify_dmg "${asset}.dmg" ;;
+                app)      collect macos .app.tar.gz "${asset}.app.tar.gz"
+                          if compgen -G "$out/macos/*.app.tar.gz.sig" >/dev/null; then
+                            collect macos .app.tar.gz.sig "${asset}.app.tar.gz.sig"
+                          fi ;;
+                appimage) collect appimage .AppImage "${asset}.AppImage" ;;
+                deb)      collect deb      .deb      "${asset}.deb" ;;
+                rpm)      collect rpm      .rpm      "${asset}.rpm" ;;
+                *) echo "unknown bundle format: $format"; exit 1 ;;
+              esac
+            done
           done
-          ls -lh "${{ matrix.asset }}".*
+          ls -lh "${ASSET}"*
 
       # The display-stack libraries of the build host are packed into the AppImage by
       # linuxdeploy, and AppRun places them before the system's, so a current Mesa can't
@@ -264,7 +288,7 @@ jobs:
       - name: Upload GUI artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: gui-${{ matrix.target }}
+          name: gui-${{ matrix.runner }}
           path: ${{ matrix.asset }}*
           retention-days: 1
           if-no-files-found: error
